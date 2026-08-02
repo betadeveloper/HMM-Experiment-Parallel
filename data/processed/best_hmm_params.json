@@ -1,0 +1,191 @@
+{
+  "best_params": {
+    "n_states": 2,
+    "covariance_type": "spherical"
+  },
+  "best_bic": 20637.809057528488,
+  "best_rmse": 2102.442594707122,
+  "selection_criterion": "RMSE",
+  "all_results": [
+    {
+      "params": {
+        "n_states": 2,
+        "covariance_type": "full"
+      },
+      "rmse": 2531.7374195873344,
+      "aic": 18871.01176969965,
+      "bic": 19045.192783407434
+    },
+    {
+      "params": {
+        "n_states": 2,
+        "covariance_type": "diag"
+      },
+      "rmse": 2353.617407958937,
+      "aic": 19766.413211337323,
+      "bic": 19873.16931651306
+    },
+    {
+      "params": {
+        "n_states": 2,
+        "covariance_type": "tied"
+      },
+      "rmse": 2288.968482272301,
+      "aic": 22399.368459645717,
+      "bic": 22517.362049576797
+    },
+    {
+      "params": {
+        "n_states": 2,
+        "covariance_type": "spherical"
+      },
+      "rmse": 2102.442594707122,
+      "aic": 20564.76540661877,
+      "bic": 20637.809057528488
+    },
+    {
+      "params": {
+        "n_states": 3,
+        "covariance_type": "full"
+      },
+      "rmse": 34426.732633324245,
+      "aic": 17744.583307321962,
+      "bic": 18025.520426205483
+    },
+    {
+      "params": {
+        "n_states": 3,
+        "covariance_type": "diag"
+      },
+      "rmse": 2815.521961056146,
+      "aic": 18030.24062113059,
+      "bic": 18210.040377216043
+    },
+    {
+      "params": {
+        "n_states": 3,
+        "covariance_type": "tied"
+      },
+      "rmse": 2985.9847439605524,
+      "aic": 21192.2354900938,
+      "bic": 21360.797761423913
+    },
+    {
+      "params": {
+        "n_states": 3,
+        "covariance_type": "spherical"
+      },
+      "rmse": 2178.091733304127,
+      "aic": 19929.19311002719,
+      "bic": 20058.42418471361
+    },
+    {
+      "params": {
+        "n_states": 4,
+        "covariance_type": "full"
+      },
+      "rmse": 79714.19364452756,
+      "aic": 16842.043714916996,
+      "bic": 17240.974423731594
+    },
+    {
+      "params": {
+        "n_states": 4,
+        "covariance_type": "diag"
+      },
+      "rmse": 55734.38453120501,
+      "aic": 17645.616001208058,
+      "bic": 17909.696892958567
+    },
+    {
+      "params": {
+        "n_states": 4,
+        "covariance_type": "tied"
+      },
+      "rmse": 76607.62345093385,
+      "aic": 19793.80586386204,
+      "bic": 20024.174301346524
+    },
+    {
+      "params": {
+        "n_states": 4,
+        "covariance_type": "spherical"
+      },
+      "rmse": 46532.72980965817,
+      "aic": 19083.392020146286,
+      "bic": 19280.04800336475
+    },
+    {
+      "params": {
+        "n_states": 5,
+        "covariance_type": "full"
+      },
+      "rmse": 21382.92700866469,
+      "aic": 16063.371634026738,
+      "bic": 16591.533417527757
+    },
+    {
+      "params": {
+        "n_states": 5,
+        "covariance_type": "diag"
+      },
+      "rmse": 8713.55070360932,
+      "aic": 17024.739178346696,
+      "bic": 17384.3386905176
+    },
+    {
+      "params": {
+        "n_states": 5,
+        "covariance_type": "tied"
+      },
+      "rmse": 8081.566857665,
+      "aic": 19353.28168682383,
+      "bic": 19656.69377521803
+    },
+    {
+      "params": {
+        "n_states": 5,
+        "covariance_type": "spherical"
+      },
+      "rmse": 48260.94720193783,
+      "aic": 18545.364055446127,
+      "bic": 18820.682431951976
+    },
+    {
+      "params": {
+        "n_states": 6,
+        "covariance_type": "full"
+      },
+      "rmse": 37675.962579085826,
+      "aic": 15565.790201105552,
+      "bic": 16234.420544048331
+    },
+    {
+      "params": {
+        "n_states": 6,
+        "covariance_type": "diag"
+      },
+      "rmse": 4036.5745221600487,
+      "aic": 15929.356329646107,
+      "bic": 16395.711946992753
+    },
+    {
+      "params": {
+        "n_states": 6,
+        "covariance_type": "tied"
+      },
+      "rmse": 75830.23318152611,
+      "aic": 18512.559512629065,
+      "bic": 18900.252736688322
+    },
+    {
+      "params": {
+        "n_states": 6,
+        "covariance_type": "spherical"
+      },
+      "rmse": 52431.94201066751,
+      "aic": 17736.251840529763,
+      "bic": 18101.47009507834
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "bull_position": 1.0,
+  "neutral_position": 0.0,
+  "bear_position": 0.0,
+  "bull_threshold": 0.6,
+  "bear_threshold": 0.6,
+  "use_posterior": false,
+  "transaction_cost_bps": 15.0,
+  "slippage_bps": 5.0
+}

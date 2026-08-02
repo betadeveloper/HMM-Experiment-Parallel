@@ -1,0 +1,681 @@
+{
+  "best_params": {
+    "n_states": 8,
+    "covariance_type": "full",
+    "n_iter": 100
+  },
+  "all_results": [
+    {
+      "n_states": 2,
+      "covariance_type": "full",
+      "n_iter": 100,
+      "validation_log_likelihood": -2197.850839600864
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "full",
+      "n_iter": 200,
+      "validation_log_likelihood": -2197.8508396013813
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "full",
+      "n_iter": 300,
+      "validation_log_likelihood": -2197.8508396012035
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "full",
+      "n_iter": 500,
+      "validation_log_likelihood": -2197.8508396012035
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "diag",
+      "n_iter": 100,
+      "validation_log_likelihood": -2339.611583430743
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "diag",
+      "n_iter": 200,
+      "validation_log_likelihood": -2339.611583430743
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "diag",
+      "n_iter": 300,
+      "validation_log_likelihood": -2339.611583430743
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "diag",
+      "n_iter": 500,
+      "validation_log_likelihood": -2339.611583430743
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "tied",
+      "n_iter": 100,
+      "validation_log_likelihood": -2657.2675143005918
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "tied",
+      "n_iter": 200,
+      "validation_log_likelihood": -2657.2675143005918
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "tied",
+      "n_iter": 300,
+      "validation_log_likelihood": -2657.2675143006
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "tied",
+      "n_iter": 500,
+      "validation_log_likelihood": -2657.2675143005918
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "spherical",
+      "n_iter": 100,
+      "validation_log_likelihood": -2683.011021382906
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "spherical",
+      "n_iter": 200,
+      "validation_log_likelihood": -2683.011021382716
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "spherical",
+      "n_iter": 300,
+      "validation_log_likelihood": -2683.011021382906
+    },
+    {
+      "n_states": 2,
+      "covariance_type": "spherical",
+      "n_iter": 500,
+      "validation_log_likelihood": -2683.011021382906
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "full",
+      "n_iter": 100,
+      "validation_log_likelihood": -2080.182363453764
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "full",
+      "n_iter": 200,
+      "validation_log_likelihood": -2080.1823634536986
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "full",
+      "n_iter": 300,
+      "validation_log_likelihood": -2080.1823634536577
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "full",
+      "n_iter": 500,
+      "validation_log_likelihood": -2080.1823634536577
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "diag",
+      "n_iter": 100,
+      "validation_log_likelihood": -2182.748924619565
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "diag",
+      "n_iter": 200,
+      "validation_log_likelihood": -2182.7489246199398
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "diag",
+      "n_iter": 300,
+      "validation_log_likelihood": -2182.7489246193154
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "diag",
+      "n_iter": 500,
+      "validation_log_likelihood": -2182.748924619964
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "tied",
+      "n_iter": 100,
+      "validation_log_likelihood": -2491.105067955142
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "tied",
+      "n_iter": 200,
+      "validation_log_likelihood": -2491.105067955145
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "tied",
+      "n_iter": 300,
+      "validation_log_likelihood": -2491.105067955149
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "tied",
+      "n_iter": 500,
+      "validation_log_likelihood": -2491.105067955145
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "spherical",
+      "n_iter": 100,
+      "validation_log_likelihood": -2518.14118553654
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "spherical",
+      "n_iter": 200,
+      "validation_log_likelihood": -2518.1411855365586
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "spherical",
+      "n_iter": 300,
+      "validation_log_likelihood": -2518.14118553654
+    },
+    {
+      "n_states": 3,
+      "covariance_type": "spherical",
+      "n_iter": 500,
+      "validation_log_likelihood": -2518.1411855366423
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "full",
+      "n_iter": 100,
+      "validation_log_likelihood": -1956.938823000977
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "full",
+      "n_iter": 200,
+      "validation_log_likelihood": -1933.6417599635997
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "full",
+      "n_iter": 300,
+      "validation_log_likelihood": -1933.6417599638953
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "full",
+      "n_iter": 500,
+      "validation_log_likelihood": -1933.6417599638953
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "diag",
+      "n_iter": 100,
+      "validation_log_likelihood": -2017.1138999605132
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "diag",
+      "n_iter": 200,
+      "validation_log_likelihood": -2017.1138999612485
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "diag",
+      "n_iter": 300,
+      "validation_log_likelihood": -2017.1138999601667
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "diag",
+      "n_iter": 500,
+      "validation_log_likelihood": -2017.1138999605132
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "tied",
+      "n_iter": 100,
+      "validation_log_likelihood": -2389.0358117050914
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "tied",
+      "n_iter": 200,
+      "validation_log_likelihood": -2389.0358117051346
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "tied",
+      "n_iter": 300,
+      "validation_log_likelihood": -2389.0358117050914
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "tied",
+      "n_iter": 500,
+      "validation_log_likelihood": -2389.0358117051737
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "spherical",
+      "n_iter": 100,
+      "validation_log_likelihood": -2399.3594176830657
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "spherical",
+      "n_iter": 200,
+      "validation_log_likelihood": -2399.3594176830657
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "spherical",
+      "n_iter": 300,
+      "validation_log_likelihood": -2399.359417682917
+    },
+    {
+      "n_states": 4,
+      "covariance_type": "spherical",
+      "n_iter": 500,
+      "validation_log_likelihood": -2399.359417682914
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "full",
+      "n_iter": 100,
+      "validation_log_likelihood": -1855.5890424936576
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "full",
+      "n_iter": 200,
+      "validation_log_likelihood": -1856.5989973574178
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "full",
+      "n_iter": 300,
+      "validation_log_likelihood": -1856.5989973573867
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "full",
+      "n_iter": 500,
+      "validation_log_likelihood": -1856.5989973574178
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "diag",
+      "n_iter": 100,
+      "validation_log_likelihood": -1804.6310363155935
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "diag",
+      "n_iter": 200,
+      "validation_log_likelihood": -1804.6310363155328
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "diag",
+      "n_iter": 300,
+      "validation_log_likelihood": -1804.6310363155328
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "diag",
+      "n_iter": 500,
+      "validation_log_likelihood": -1804.6310363154846
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "tied",
+      "n_iter": 100,
+      "validation_log_likelihood": -2339.3496729263466
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "tied",
+      "n_iter": 200,
+      "validation_log_likelihood": -2339.3496729263547
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "tied",
+      "n_iter": 300,
+      "validation_log_likelihood": -2339.3496729263625
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "tied",
+      "n_iter": 500,
+      "validation_log_likelihood": -2339.3496729263334
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "spherical",
+      "n_iter": 100,
+      "validation_log_likelihood": -2359.9555576267107
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "spherical",
+      "n_iter": 200,
+      "validation_log_likelihood": -2359.9555576275025
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "spherical",
+      "n_iter": 300,
+      "validation_log_likelihood": -2359.9555576266234
+    },
+    {
+      "n_states": 5,
+      "covariance_type": "spherical",
+      "n_iter": 500,
+      "validation_log_likelihood": -2359.9555576270936
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "full",
+      "n_iter": 100,
+      "validation_log_likelihood": -1901.6401059664624
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "full",
+      "n_iter": 200,
+      "validation_log_likelihood": -1901.640105966424
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "full",
+      "n_iter": 300,
+      "validation_log_likelihood": -1901.640105966424
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "full",
+      "n_iter": 500,
+      "validation_log_likelihood": -1901.6401059664624
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "diag",
+      "n_iter": 100,
+      "validation_log_likelihood": -1900.452201256184
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "diag",
+      "n_iter": 200,
+      "validation_log_likelihood": -1900.4522012559994
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "diag",
+      "n_iter": 300,
+      "validation_log_likelihood": -1900.4522012560749
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "diag",
+      "n_iter": 500,
+      "validation_log_likelihood": -1900.452201256184
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "tied",
+      "n_iter": 100,
+      "validation_log_likelihood": -2235.991357346687
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "tied",
+      "n_iter": 200,
+      "validation_log_likelihood": -2235.991357346755
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "tied",
+      "n_iter": 300,
+      "validation_log_likelihood": -2235.991357346746
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "tied",
+      "n_iter": 500,
+      "validation_log_likelihood": -2235.991357346755
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "spherical",
+      "n_iter": 100,
+      "validation_log_likelihood": -2366.728467595204
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "spherical",
+      "n_iter": 200,
+      "validation_log_likelihood": -2366.7284675956066
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "spherical",
+      "n_iter": 300,
+      "validation_log_likelihood": -2366.7284675956066
+    },
+    {
+      "n_states": 6,
+      "covariance_type": "spherical",
+      "n_iter": 500,
+      "validation_log_likelihood": -2366.7284675951746
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "full",
+      "n_iter": 100,
+      "validation_log_likelihood": -1670.1605326975575
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "full",
+      "n_iter": 200,
+      "validation_log_likelihood": -1670.160532697662
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "full",
+      "n_iter": 300,
+      "validation_log_likelihood": -1670.160532697583
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "full",
+      "n_iter": 500,
+      "validation_log_likelihood": -1670.1605326976999
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "diag",
+      "n_iter": 100,
+      "validation_log_likelihood": -1735.0164536883574
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "diag",
+      "n_iter": 200,
+      "validation_log_likelihood": -1735.0164536883574
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "diag",
+      "n_iter": 300,
+      "validation_log_likelihood": -1735.0164536883694
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "diag",
+      "n_iter": 500,
+      "validation_log_likelihood": -1735.016453688302
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "tied",
+      "n_iter": 100,
+      "validation_log_likelihood": -2234.7299310623653
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "tied",
+      "n_iter": 200,
+      "validation_log_likelihood": -2223.01784631795
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "tied",
+      "n_iter": 300,
+      "validation_log_likelihood": -2210.102200866814
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "tied",
+      "n_iter": 500,
+      "validation_log_likelihood": -2206.479263869743
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "spherical",
+      "n_iter": 100,
+      "validation_log_likelihood": -2169.738295726573
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "spherical",
+      "n_iter": 200,
+      "validation_log_likelihood": -2169.738295726573
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "spherical",
+      "n_iter": 300,
+      "validation_log_likelihood": -2169.7382957264335
+    },
+    {
+      "n_states": 7,
+      "covariance_type": "spherical",
+      "n_iter": 500,
+      "validation_log_likelihood": -2169.7382957262316
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "full",
+      "n_iter": 100,
+      "validation_log_likelihood": -1595.9351289773012
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "full",
+      "n_iter": 200,
+      "validation_log_likelihood": -1597.3103286543549
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "full",
+      "n_iter": 300,
+      "validation_log_likelihood": -1597.310328654338
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "full",
+      "n_iter": 500,
+      "validation_log_likelihood": -1597.3103286543317
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "diag",
+      "n_iter": 100,
+      "validation_log_likelihood": -1672.9790223433952
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "diag",
+      "n_iter": 200,
+      "validation_log_likelihood": -1672.9790223433995
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "diag",
+      "n_iter": 300,
+      "validation_log_likelihood": -1672.9790223433995
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "diag",
+      "n_iter": 500,
+      "validation_log_likelihood": -1672.9790223434472
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "tied",
+      "n_iter": 100,
+      "validation_log_likelihood": -2000.1309940215458
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "tied",
+      "n_iter": 200,
+      "validation_log_likelihood": -2000.1309940215863
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "tied",
+      "n_iter": 300,
+      "validation_log_likelihood": -2000.1309940215501
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "tied",
+      "n_iter": 500,
+      "validation_log_likelihood": -2000.1309940215115
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "spherical",
+      "n_iter": 100,
+      "validation_log_likelihood": -2267.4517614879733
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "spherical",
+      "n_iter": 200,
+      "validation_log_likelihood": -2267.4517614881443
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "spherical",
+      "n_iter": 300,
+      "validation_log_likelihood": -2267.451761488146
+    },
+    {
+      "n_states": 8,
+      "covariance_type": "spherical",
+      "n_iter": 500,
+      "validation_log_likelihood": -2267.4517614878946
+    }
+  ]
+}

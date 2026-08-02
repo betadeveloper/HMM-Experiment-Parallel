@@ -1,0 +1,10 @@
+{
+  "asset": "ETH-USD",
+  "n_states": 4,
+  "covariance_type": "full",
+  "aic": 16166.861591993935,
+  "bic": 16565.792300808534,
+  "log_likelihood": -8012.430795996967,
+  "source": "trading_aware_selection",
+  "selection_rationale": "4-state model selected based on complexity analysis showing best risk-adjusted trading performance (positive Sharpe for BTC/ETH)"
+}

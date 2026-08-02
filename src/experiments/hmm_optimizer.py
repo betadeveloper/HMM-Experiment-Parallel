@@ -10,6 +10,7 @@ def optimize_hmm_hyperparameters(X, prices, param_grid, n_jobs=None):
     Parallel hyperparameter optimization for HMM.
     param_grid: dict of parameter lists.
     Capped at 8 workers to prevent system instability.
+    Selection criterion: BIC (Bayesian Information Criterion) - standard scientific practice.
     """
     if n_jobs is None or n_jobs == -1:
         import os
@@ -35,7 +36,7 @@ def optimize_hmm_hyperparameters(X, prices, param_grid, n_jobs=None):
                 X[:train_size],
                 n_states=params['n_states'],
                 covariance_type=params['covariance_type'],
-                n_iter=300,
+                n_iter=params.get('n_iter', 300),  # Use n_iter from params if available
                 random_state=42
             )
             

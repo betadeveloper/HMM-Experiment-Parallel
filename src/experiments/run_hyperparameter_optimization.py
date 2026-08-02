@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 import time
 import pandas as pd
 import warnings
+from pathlib import Path
 warnings.simplefilter('ignore', category=UserWarning)
 warnings.simplefilter('ignore', category=RuntimeWarning)
 from src.config import DataConfig
@@ -37,10 +38,13 @@ def main():
     print("\n🔧 Building features...")
     df_feat, X, feature_cols, scaler = build_features(candles, vol_window=data_cfg.vol_window)
     
-    # === HYPERPARAMETER OPTIMIZATION ===
+    # === HYPERPARAMETER GRID ===
+    # Expanded comprehensive grid for thorough optimization
+    # More states, iterations, and covariance types for better model selection
     param_grid = {
-        'n_states': [2, 3, 4, 5, 6],
-        'covariance_type': ['full', 'diag', 'tied', 'spherical']
+        'n_states': [2, 3, 4, 5, 6, 7, 8],
+        'covariance_type': ['full', 'diag', 'tied', 'spherical'],
+        'n_iter': [100, 200, 300, 500]
     }
     
     # Benchmarking
@@ -69,20 +73,32 @@ def main():
     
     # === RESULTS ===
     print("\n📊 Optimization Results:")
-    best_rmse = float('inf')
-    best_params = None
+    for result in results:
+        params = result['params']
+        print(f"   {params} -> RMSE: {result['rmse']:.4f}, AIC: {result['aic']:.1f}, BIC: {result['bic']:.1f}")
     
-    for res in results:
-        if 'error' in res:
-            print(f"   {res['params']} -> Error: {res['error']}")
-            continue
-            
-        print(f"   {res['params']} -> RMSE: {res['rmse']:.4f}, AIC: {res['aic']:.1f}, BIC: {res['bic']:.1f}")
-        if res['rmse'] < best_rmse:
-            best_rmse = res['rmse']
-            best_params = res['params']
-            
-    print(f"\n🏆 Best Parameters: {best_params} with RMSE: {best_rmse:.4f}")
+    # Select best model based on minimum RMSE (most accurate forecasting)
+    best_result = min(results, key=lambda x: x['rmse'])
+    best_params = best_result['params']
+    best_rmse = best_result['rmse']
+    best_bic = best_result['bic']
+    
+    print(f"\n🏆 Best Parameters: {best_params} with RMSE: {best_rmse:.4f}, BIC: {best_bic:.1f}")
+    
+    # Save best parameters to file for use in other scripts
+    import json
+    Path("data/processed").mkdir(parents=True, exist_ok=True)
+    best_params_config = {
+        'best_params': best_params,
+        'best_bic': best_bic,
+        'best_rmse': best_rmse,
+        'selection_criterion': 'RMSE',
+        'all_results': results
+    }
+    with open('data/processed/best_hmm_params.json', 'w') as f:
+        json.dump(best_params_config, f, indent=2)
+    print(f"   → Best parameters saved to data/processed/best_hmm_params.json")
+    
     print("\n✅ OPTIMIZATION COMPLETE")
 
 if __name__ == "__main__":

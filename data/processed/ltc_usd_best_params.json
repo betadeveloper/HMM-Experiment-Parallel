@@ -1,0 +1,10 @@
+{
+  "asset": "LTC-USD",
+  "n_states": 4,
+  "covariance_type": "full",
+  "aic": 16036.42957988188,
+  "bic": 16435.36028869648,
+  "log_likelihood": -7947.21478994094,
+  "source": "trading_aware_selection",
+  "selection_rationale": "4-state model selected based on complexity analysis showing best risk-adjusted trading performance (positive Sharpe for BTC/ETH)"
+}

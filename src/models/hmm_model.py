@@ -93,30 +93,103 @@ def fit_hmm(X: np.ndarray, n_states: int, covariance_type: str, n_iter: int, ran
 def label_states_by_mean_return(model: GaussianHMM) -> tuple[dict[int, str], np.ndarray, np.ndarray]:
     state_means = model.means_[:, 0]
     order = np.argsort(state_means)
+    n_states = len(state_means)
 
     labels = {}
-    for rank, s in enumerate(order):
-        if rank == 0:
-            labels[s] = "Low-return (bear-like)"
-        elif rank == 1:
-            labels[s] = "Neutral"
-        else:
-            labels[s] = "High-return (bull-like)"
+    if n_states == 3:
+        # Traditional 3-state labeling
+        for rank, s in enumerate(order):
+            if rank == 0:
+                labels[s] = "Bear (Low-return)"
+            elif rank == 1:
+                labels[s] = "Neutral"
+            else:
+                labels[s] = "Bull (High-return)"
+    elif n_states == 4:
+        # More nuanced 4-state labeling
+        for rank, s in enumerate(order):
+            if rank == 0:
+                labels[s] = "Strong Bear (Very Low)"
+            elif rank == 1:
+                labels[s] = "Bear (Low-return)"
+            elif rank == 2:
+                labels[s] = "Neutral"
+            else:
+                labels[s] = "Bull (High-return)"
+    else:
+        # Fallback for other numbers of states
+        for rank, s in enumerate(order):
+            if rank == 0:
+                labels[s] = f"State {s} (Lowest)"
+            elif rank == n_states - 1:
+                labels[s] = f"State {s} (Highest)"
+            else:
+                labels[s] = f"State {s} (Mid-{rank})"
+    
     return labels, state_means, order
 
 def plot_price_with_regimes(df: pd.DataFrame, state_labels: dict[int, str], title: str, save_path: str = None) -> None:
-    plt.figure(figsize=(14, 6))
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 10), sharex=True, gridspec_kw={'height_ratios': [3, 1]})
+    
+    # Plot 1: Price with regime background shading
+    ax1.plot(df.index, df["close"], color='black', linewidth=1, alpha=0.8, label='Price')
+    
+    # Add regime background shading
     for s, label in state_labels.items():
         mask = df["state"] == s
-        plt.plot(df.index[mask], df["close"][mask], ".", label=label, color=REGIME_MAP.get(label, '#7f7f7f'), alpha=0.6)
-    plt.title(title, fontsize=16)
-    plt.xlabel("Date", fontsize=12)
-    plt.ylabel("Close price (USD)", fontsize=12)
-    plt.legend()
-    plt.grid(axis='both', linestyle=':', alpha=0.6)
+        if mask.any():
+            # Find continuous blocks of the same regime
+            regime_blocks = []
+            in_regime = False
+            start_idx = None
+            
+            for i, is_regime in enumerate(mask):
+                if is_regime and not in_regime:
+                    start_idx = i
+                    in_regime = True
+                elif not is_regime and in_regime:
+                    regime_blocks.append((start_idx, i))
+                    in_regime = False
+            
+            if in_regime:
+                regime_blocks.append((start_idx, len(mask)))
+            
+            # Shade each block
+            for start, end in regime_blocks:
+                ax1.axvspan(df.index[start], df.index[end-1], 
+                           alpha=0.2, color=REGIME_MAP.get(label, '#7f7f7f'), label=label if start == regime_blocks[0][0] else "")
+    
+    ax1.set_title(title, fontsize=16, fontweight='bold')
+    ax1.set_ylabel("Close price (USD)", fontsize=12)
+    ax1.legend(loc='upper left', fontsize=10)
+    ax1.grid(axis='both', linestyle=':', alpha=0.6)
+    
+    # Plot 2: Regime timeline (step plot)
+    # Handle both 3-state and 4-state models
+    n_states = len(state_labels)
+    if n_states == 4:
+        regime_map = {'Strong Bear (Very Low)': 0, 'Bear (Low-return)': 1, 'Neutral': 2, 'Bull (High-return)': 3}
+        ytick_labels = ['Strong Bear', 'Bear', 'Neutral', 'Bull']
+    else:
+        regime_map = {'Bear (Low-return)': 0, 'Neutral': 1, 'Bull (High-return)': 2}
+        ytick_labels = ['Bear', 'Neutral', 'Bull']
+    
+    df_regime = df.copy()
+    df_regime['regime_numeric'] = df_regime['state'].map({s: regime_map.get(label, 1) for s, label in state_labels.items()})
+    
+    ax2.step(df_regime.index, df_regime['regime_numeric'], where='post', 
+             linewidth=1.5, color='#2ca02c', alpha=0.7)
+    ax2.set_yticks(range(n_states))
+    ax2.set_yticklabels(ytick_labels, fontsize=10)
+    ax2.set_ylabel("Regime", fontsize=12)
+    ax2.set_xlabel("Date", fontsize=12)
+    ax2.grid(axis='y', linestyle=':', alpha=0.6)
+    ax2.set_title("Regime Timeline", fontsize=12, fontweight='bold')
+    
     plt.tight_layout()
     if save_path:
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
+    plt.close()
 
 def plot_state_probabilities(dates, state_probs, state_labels, save_path: str = None, window: int = 1):
     plt.figure(figsize=(15, 6))
@@ -283,14 +356,24 @@ def one_step_ahead_forecast(model: GaussianHMM, X: np.ndarray, prices: pd.Series
     actual_test_prices = prices.iloc[train_size:].values
     prev_prices = np.r_[prices.iloc[train_size - 1], actual_test_prices[:-1]]
 
-    forecast_prices = prev_prices * np.exp(expected_log_ret_t)
+    # Align prev_prices with expected_log_ret_t (remove first element)
+    prev_prices_aligned = prev_prices[1:]  # Now same length as expected_log_ret_t
+    
+    forecast_prices = prev_prices_aligned * np.exp(expected_log_ret_t)
+    
+    # Clip extreme forecast values to prevent spikes
+    # Allow forecasts to vary by at most 50% from previous price
+    forecast_prices = np.clip(forecast_prices, prev_prices_aligned * 0.5, prev_prices_aligned * 1.5)
+    
     rmse = np.sqrt(np.mean((forecast_prices - actual_test_prices) ** 2))
 
     if plot:
         plt.figure(figsize=(14, 6))
         plt.plot(test_dates, actual_test_prices, label="Actual", color="black")
         plt.plot(test_dates, forecast_prices, label="HMM forecast (naive)", color="#d62728", alpha=0.8)
-        plt.plot(test_dates, prev_prices, label="Random walk", color="#555555", alpha=0.6, linestyle="--")
+        # Random walk: use same length as test_dates (shifted by 1)
+        random_walk = prev_prices[1:]  # Remove the first element to match test_dates length
+        plt.plot(test_dates, random_walk, label="Random walk", color="#555555", alpha=0.6, linestyle="--")
         plt.title("Out-of-sample 1-step-ahead price forecast")
         plt.xlabel("Date")
         plt.ylabel("Price (USD)")

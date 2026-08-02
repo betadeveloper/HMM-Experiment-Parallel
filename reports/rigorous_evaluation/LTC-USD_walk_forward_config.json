@@ -1,0 +1,7 @@
+{
+  "initial_train_size": 0.5,
+  "test_window_size": 252,
+  "step_size": 63,
+  "retrain_frequency": "rolling",
+  "total_iterations": 17
+}

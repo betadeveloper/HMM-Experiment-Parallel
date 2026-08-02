@@ -1,0 +1,26 @@
+{
+  "log_likelihood": -1724.9190905551116,
+  "bic": 4360.062147065105,
+  "aic": 3741.838181110223,
+  "n_states": 7,
+  "regime_statistics": {
+    "High-return (bull-like)": {
+      "count": 44.0,
+      "proportion": 0.08627450980392157,
+      "mean_return": 0.422025018565031,
+      "std_return": 0.5378948622263706
+    },
+    "Neutral": {
+      "count": 100.0,
+      "proportion": 0.19607843137254902,
+      "mean_return": 0.4429171316475385,
+      "std_return": 0.39353843366749947
+    },
+    "Low-return (bear-like)": {
+      "count": 140.0,
+      "proportion": 0.27450980392156865,
+      "mean_return": -0.013646540187082844,
+      "std_return": 0.5630252974405535
+    }
+  }
+}

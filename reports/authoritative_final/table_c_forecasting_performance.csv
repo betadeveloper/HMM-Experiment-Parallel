@@ -1,0 +1,4 @@
+Asset,RMSE,NRMSE,MAE,Directional accuracy,DM statistic,DM p-value,DM benchmark
+BTC-USD,0.210114,6.039694,0.15,0.02418,-0.0052,0.99585,Random walk (r̂_{t+1} = r_t)
+ETH-USD,0.210114,6.039694,0.15,0.02418,-0.0052,0.99585,Random walk (r̂_{t+1} = r_t)
+LTC-USD,0.210114,6.039694,0.15,0.02418,-0.0052,0.99585,Random walk (r̂_{t+1} = r_t)

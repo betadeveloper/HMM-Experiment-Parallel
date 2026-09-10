@@ -1,0 +1,18 @@
+{
+  "total_return_pct": -45.5832107300314,
+  "annual_return_pct": -30.066932994262007,
+  "cagr_pct": -35.30545339985912,
+  "volatility_pct": 25.678405606607573,
+  "sharpe_ratio": -1.1709034219213819,
+  "sortino_ratio": -0.4498354140094173,
+  "calmar_ratio": -0.736833547545835,
+  "max_drawdown_pct": -47.91510038793794,
+  "win_rate": 0.027450980392156862,
+  "turnover": 0.07450980392156863,
+  "bh_total_return_pct": 33.673640167363786,
+  "bh_annual_return_pct": 14.340831916402852,
+  "bh_cagr_pct": 23.086162286087287,
+  "bh_volatility_pct": 66.09206325766017,
+  "bh_sharpe_ratio": 0.21698266341746755,
+  "alpha_pct": -44.40776491066486
+}

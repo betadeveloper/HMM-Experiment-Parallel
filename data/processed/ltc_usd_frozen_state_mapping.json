@@ -1,0 +1,24 @@
+{
+  "state_labels": {
+    "0": "Strong Bear (Very Low)",
+    "1": "Bear (Low-return)",
+    "2": "Neutral",
+    "3": "Bull (High-return)"
+  },
+  "state_means": {
+    "0": -0.08694249319395665,
+    "1": -0.030064614947347516,
+    "2": 0.01445011732773513,
+    "3": 0.03503050427842511
+  },
+  "state_order": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "frozen_from_training": true,
+  "asset": "LTC-USD",
+  "n_states": 4,
+  "covariance_type": "full"
+}

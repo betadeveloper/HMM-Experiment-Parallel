@@ -1,0 +1,24 @@
+{
+  "state_labels": {
+    "2": "Strong Bear (Very Low)",
+    "0": "Bear (Low-return)",
+    "1": "Neutral",
+    "3": "Bull (High-return)"
+  },
+  "state_means": {
+    "0": -0.10414179149051954,
+    "1": -0.03779656538889163,
+    "2": -0.3907714826056471,
+    "3": 1.6489245658469796
+  },
+  "state_order": [
+    2,
+    0,
+    1,
+    3
+  ],
+  "frozen_from_training": true,
+  "asset": "BTC-USD",
+  "n_states": 4,
+  "covariance_type": "full"
+}

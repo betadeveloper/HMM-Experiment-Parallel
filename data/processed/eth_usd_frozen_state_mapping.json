@@ -1,0 +1,24 @@
+{
+  "state_labels": {
+    "3": "Strong Bear (Very Low)",
+    "1": "Bear (Low-return)",
+    "0": "Neutral",
+    "2": "Bull (High-return)"
+  },
+  "state_means": {
+    "0": 0.003883050726124761,
+    "1": -0.0020602450898901457,
+    "2": 0.0971400652044178,
+    "3": -0.20860267007148559
+  },
+  "state_order": [
+    3,
+    1,
+    0,
+    2
+  ],
+  "frozen_from_training": true,
+  "asset": "ETH-USD",
+  "n_states": 4,
+  "covariance_type": "full"
+}

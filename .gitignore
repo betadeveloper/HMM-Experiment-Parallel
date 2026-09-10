@@ -1,0 +1,22 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# IDE specific files
+.idea/
+.vscode/
+*.iml
+
+# macOS specific files
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Data cache and temporary files
+data/cache/
+*.tmp
+
+# Large generated files that shouldn't be in git
+plotsold/

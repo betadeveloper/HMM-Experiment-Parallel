@@ -1,0 +1,152 @@
+{
+  "protocol": {
+    "assets": [
+      "BTC-USD",
+      "ETH-USD",
+      "LTC-USD"
+    ],
+    "data_frequency": "hourly",
+    "granularity_seconds": 3600,
+    "split": "60/20/20 chronological",
+    "states": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "covariance_types": [
+      "full",
+      "diag",
+      "tied",
+      "spherical"
+    ],
+    "restarts": 5,
+    "max_iterations": 300,
+    "standardisation": "training data only",
+    "selection_primary": "minimum training-set BIC within the predefined candidate set",
+    "validation_metrics": "one-step-ahead RMSE and MAE on validation data",
+    "information_criteria": "training-set AIC/BIC",
+    "final_refit": "training + validation",
+    "test_usage": "final out-of-sample evaluation only",
+    "forecast": "filtered state probabilities -> transition matrix -> expected next-period log return",
+    "mape": "not used because log-return target can approach zero",
+    "dm_benchmark": "random-walk/no-change return forecast"
+  },
+  "selected_model": {
+    "n_states": 6,
+    "covariance_type": "full",
+    "restart": 3,
+    "random_state": 20260913,
+    "validation_RMSE": 0.006620830814422441,
+    "validation_MAE": 0.0043449490599477185,
+    "train_log_likelihood": -68853.13526873934,
+    "n_parameters": 119,
+    "AIC": 137944.27053747867,
+    "BIC": 138938.9438899422,
+    "selection_criterion": "minimum training-set BIC within predefined candidate set"
+  },
+  "test_metrics": [
+    {
+      "asset": "BTC-USD",
+      "observations": 3504,
+      "MAE": 0.002885712839003503,
+      "RMSE": 0.004393892955993432,
+      "NRMSE": 1.001113514626512,
+      "directional_hit_ratio": 0.4968607305936073,
+      "HMM_MSE": 1.9306295308728698e-05,
+      "RW_MSE": 1.9270378038671988e-05,
+      "DM_statistic": -1.7674706734944237,
+      "DM_p_value": 0.07714943618604064,
+      "mean_loss_difference_RW_minus_HMM": -3.59172700567146e-08
+    },
+    {
+      "asset": "ETH-USD",
+      "observations": 3504,
+      "MAE": 0.004703086565351202,
+      "RMSE": 0.007125202031565317,
+      "NRMSE": 1.0001585752645081,
+      "directional_hit_ratio": 0.4960045662100457,
+      "HMM_MSE": 5.076850399062252e-05,
+      "RW_MSE": 5.0758049952587284e-05,
+      "DM_statistic": -0.18043723234394363,
+      "DM_p_value": 0.8568093267953013,
+      "mean_loss_difference_RW_minus_HMM": -1.0454038035244369e-08
+    },
+    {
+      "asset": "LTC-USD",
+      "observations": 3504,
+      "MAE": 0.005298638959575791,
+      "RMSE": 0.008253364186049699,
+      "NRMSE": 0.9999176143796304,
+      "directional_hit_ratio": 0.4968607305936073,
+      "HMM_MSE": 6.81180203875678e-05,
+      "RW_MSE": 6.814672804501788e-05,
+      "DM_statistic": 0.33243840078956777,
+      "DM_p_value": 0.7395582460965078,
+      "mean_loss_difference_RW_minus_HMM": 2.8707657450076093e-08
+    }
+  ],
+  "regime_states": [
+    {
+      "state": 1,
+      "training_observations": 10015,
+      "occupancy": 0.31766422431566593,
+      "mean_log_return": 0.0002211037573747783,
+      "return_volatility": 0.0036330763648008317,
+      "economic_label": "Positive-return regime",
+      "model_mean_log_return": 0.00022622978395487578,
+      "expected_duration_hours": 6.235075894859192
+    },
+    {
+      "state": 2,
+      "training_observations": 7184,
+      "occupancy": 0.22786817648364893,
+      "mean_log_return": 0.00031125170043518074,
+      "return_volatility": 0.006165275389628175,
+      "economic_label": "Positive-return regime",
+      "model_mean_log_return": 0.0003984008270757403,
+      "expected_duration_hours": 9.930868283435888
+    },
+    {
+      "state": 3,
+      "training_observations": 1,
+      "occupancy": 3.171884416531862e-05,
+      "mean_log_return": 0.0038022859497387,
+      "return_volatility": 0.0,
+      "economic_label": "Positive-return regime",
+      "model_mean_log_return": 0.0038022859497387,
+      "expected_duration_hours": 1.0
+    },
+    {
+      "state": 4,
+      "training_observations": 8154,
+      "occupancy": 0.258635455324008,
+      "mean_log_return": 4.2361807504815066e-05,
+      "return_volatility": 0.0027316298286550115,
+      "economic_label": "Positive-return regime",
+      "model_mean_log_return": 3.94803219022288e-05,
+      "expected_duration_hours": 12.477922360286955
+    },
+    {
+      "state": 5,
+      "training_observations": 2901,
+      "occupancy": 0.0920163669235893,
+      "mean_log_return": -0.0008352009856965619,
+      "return_volatility": 0.010887002086356743,
+      "economic_label": "Negative-return regime",
+      "model_mean_log_return": -0.0006801711631651778,
+      "expected_duration_hours": 1.4534626644617505
+    },
+    {
+      "state": 6,
+      "training_observations": 3272,
+      "occupancy": 0.10378405810892251,
+      "mean_log_return": -0.0005291193093805846,
+      "return_volatility": 0.01782649706512616,
+      "economic_label": "Negative-return regime",
+      "model_mean_log_return": -0.0006035248594619254,
+      "expected_duration_hours": 5.754059105459378
+    }
+  ]
+}

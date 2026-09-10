@@ -1,0 +1,113 @@
+{
+  "config": {
+    "assets": [
+      "BTC-USD",
+      "ETH-USD",
+      "LTC-USD"
+    ],
+    "start_date": "2024-01-01T00:00:00Z",
+    "end_date": "2026-01-01T00:00:00Z",
+    "state_range": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "covariance_types": [
+      "full",
+      "diag",
+      "tied",
+      "spherical"
+    ],
+    "n_restarts": 5,
+    "n_iter": 300,
+    "tol": 0.0001,
+    "random_seed": 20260910,
+    "train_fraction": 0.6,
+    "validation_fraction": 0.2,
+    "rolling_vol_window": 24,
+    "granularity": 3600,
+    "output_dir": "reports/authoritative_thesis_experiment_hourly"
+  },
+  "features": [
+    "log_return",
+    "range_pct",
+    "vol_change",
+    "rolling_vol"
+  ],
+  "split": [
+    {
+      "asset": "BTC-USD",
+      "split": "train",
+      "observations": 10509,
+      "start_date": "2024-01-02 00:00:00+00:00",
+      "end_date": "2025-03-14 20:00:00+00:00",
+      "percentage": 59.99657456040192
+    },
+    {
+      "asset": "BTC-USD",
+      "split": "validation",
+      "observations": 3503,
+      "start_date": "2025-03-14 21:00:00+00:00",
+      "end_date": "2025-08-07 19:00:00+00:00",
+      "percentage": 19.99885818680064
+    },
+    {
+      "asset": "BTC-USD",
+      "split": "test",
+      "observations": 3504,
+      "start_date": "2025-08-07 20:00:00+00:00",
+      "end_date": "2026-01-01 00:00:00+00:00",
+      "percentage": 20.004567252797443
+    },
+    {
+      "asset": "ETH-USD",
+      "split": "train",
+      "observations": 10509,
+      "start_date": "2024-01-02 00:00:00+00:00",
+      "end_date": "2025-03-14 20:00:00+00:00",
+      "percentage": 59.99657456040192
+    },
+    {
+      "asset": "ETH-USD",
+      "split": "validation",
+      "observations": 3503,
+      "start_date": "2025-03-14 21:00:00+00:00",
+      "end_date": "2025-08-07 19:00:00+00:00",
+      "percentage": 19.99885818680064
+    },
+    {
+      "asset": "ETH-USD",
+      "split": "test",
+      "observations": 3504,
+      "start_date": "2025-08-07 20:00:00+00:00",
+      "end_date": "2026-01-01 00:00:00+00:00",
+      "percentage": 20.004567252797443
+    },
+    {
+      "asset": "LTC-USD",
+      "split": "train",
+      "observations": 10509,
+      "start_date": "2024-01-02 00:00:00+00:00",
+      "end_date": "2025-03-14 20:00:00+00:00",
+      "percentage": 59.99657456040192
+    },
+    {
+      "asset": "LTC-USD",
+      "split": "validation",
+      "observations": 3503,
+      "start_date": "2025-03-14 21:00:00+00:00",
+      "end_date": "2025-08-07 19:00:00+00:00",
+      "percentage": 19.99885818680064
+    },
+    {
+      "asset": "LTC-USD",
+      "split": "test",
+      "observations": 3504,
+      "start_date": "2025-08-07 20:00:00+00:00",
+      "end_date": "2026-01-01 00:00:00+00:00",
+      "percentage": 20.004567252797443
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+Budget (min),Sequential Unique Configs,Parallel Total Model Fits,Parallel Restarts per Config,Best Sequential BIC,Best Parallel BIC,Search Expansion Factor,Additional Model Fits
+0,8,216,27,4356.75,4481.17,27.00x,208
+1,8,256,32,4356.75,4481.17,32.00x,248
+2,8,1208,151,4356.75,4426.73,151.00x,1200
+5,8,1496,187,4356.75,4426.73,187.00x,1488

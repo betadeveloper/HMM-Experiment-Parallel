@@ -1,0 +1,19 @@
+{
+  "strategy": "long/cash",
+  "signal_rule": "position=1 if predicted_log_return > 0 else 0",
+  "signal_threshold": 0.0,
+  "transaction_fee_bps": 15.0,
+  "slippage_bps": 5.0,
+  "total_cost_bps": 20.0,
+  "annualisation_days": 365,
+  "assets": [
+    "BTC-USD",
+    "ETH-USD",
+    "LTC-USD"
+  ],
+  "test_forecasts_source": "reports/authoritative_thesis_experiment/forecasts",
+  "test_parameter_optimisation": false,
+  "benchmark": "buy_and_hold",
+  "cost_application": "20 bps per unit of absolute position change (one-way)",
+  "round_trip_cost_if_entry_and_exit_occur": "40 bps, before any additional market impact"
+}

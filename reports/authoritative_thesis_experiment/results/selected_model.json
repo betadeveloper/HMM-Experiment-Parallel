@@ -1,0 +1,13 @@
+{
+  "n_states": 6,
+  "covariance_type": "diag",
+  "restart": 0,
+  "random_state": 20260814,
+  "validation_RMSE": 0.029819247585981888,
+  "validation_MAE": 0.01998369220883704,
+  "train_log_likelihood": -15904.789992608074,
+  "n_parameters": 83,
+  "AIC": 31975.579985216147,
+  "BIC": 32508.970589864595,
+  "selection_criterion": "minimum training-set BIC within predefined candidate set"
+}

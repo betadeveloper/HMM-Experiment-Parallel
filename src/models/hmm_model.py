@@ -79,7 +79,135 @@ def optimize_hmm_parallel(X, n_states_range, cov_types, n_restarts=5, n_iter=300
     
     return best_result['model'], results, duration
 
+def fit_global_hmm_multiple_sequences(X_sequences, n_states, cov_type, n_iter, random_state):
+    """
+    Fit a single global HMM on multiple independent sequences.
+    
+    This function trains one HMM parameter set that captures a shared latent regime
+    structure across multiple assets (BTC, ETH, LTC). It preserves the sequences as
+    independent by providing sequence lengths to the HMM training procedure, avoiding
+    the incorrect approach of concatenating sequences and allowing spurious transitions
+    between the final observation of one asset and the first observation of another.
+    
+    Args:
+        X_sequences: List of numpy arrays, each containing features for one asset
+        n_states: Number of hidden states
+        cov_type: Covariance type ('full', 'diag', 'tied', 'spherical')
+        n_iter: Maximum EM iterations
+        random_state: Random seed for initialization
+    
+    Returns:
+        model: Fitted GaussianHMM model
+        results: Dictionary with BIC, AIC, log-likelihood, etc.
+    """
+    # Combine sequences into single array
+    X_combined = np.vstack(X_sequences)
+    
+    # Sequence lengths for each asset
+    lengths = [len(X) for X in X_sequences]
+    
+    # Fit global HMM with sequence lengths
+    model = GaussianHMM(
+        n_components=n_states,
+        covariance_type=cov_type,
+        n_iter=n_iter,
+        random_state=random_state,
+        init_params='stmc'
+    )
+    
+    try:
+        model.fit(X_combined, lengths=lengths)
+        log_likelihood = model.score(X_combined, lengths=lengths)
+        n_params = estimate_n_params(model)
+        aic = calculate_aic(log_likelihood, n_params)
+        bic = calculate_bic(log_likelihood, n_params, len(X_combined))
+        
+        return {
+            'model': model,
+            'aic': aic,
+            'bic': bic,
+            'log_likelihood': log_likelihood,
+            'n_states': n_states,
+            'cov_type': cov_type,  # Use consistent key name
+            'random_state': random_state,
+            'sequence_lengths': lengths,
+            'total_observations': len(X_combined)
+        }
+    except Exception as e:
+        print(f"Error fitting global HMM: {e}")
+        return None
+
+
+def optimize_global_hmm_parallel(X_sequences, n_states_range, cov_types, n_restarts=5, n_iter=300, n_jobs=None):
+    """
+    Perform parallel hyperparameter optimization for a global HMM on multiple sequences.
+    
+    This function searches for the best global HMM configuration that captures shared
+    latent regime structure across multiple assets (BTC, ETH, LTC). It uses multiple
+    random restarts to handle the HMM likelihood surface's multiple local optima.
+    
+    Args:
+        X_sequences: List of numpy arrays, each containing features for one asset
+        n_states_range: Range of state counts to test
+        cov_types: List of covariance types to test
+        n_restarts: Number of random restarts per configuration
+        n_iter: Maximum EM iterations
+        n_jobs: Number of parallel jobs
+    
+    Returns:
+        best_model: Best HMM model across all configurations
+        all_results: List of all fit results
+        duration: Total computation time
+    """
+    start_time = time.time()
+    
+    # Generate all parameter combinations
+    param_combinations = []
+    for n_states in n_states_range:
+        for cov_type in cov_types:
+            for random_state in range(n_restarts):
+                param_combinations.append((n_states, cov_type, random_state))
+    
+    # Limit workers to prevent system instability
+    if n_jobs is None or n_jobs > 8:
+        n_jobs = 8
+    
+    # Parallel fitting
+    results = Parallel(n_jobs=n_jobs)(
+        delayed(fit_global_hmm_multiple_sequences)(
+            X_sequences, n_states, cov_type, n_iter, random_state
+        )
+        for n_states, cov_type, random_state in param_combinations
+    )
+    
+    # Filter out failed fits
+    valid_results = [r for r in results if r is not None]
+    
+    if not valid_results:
+        raise ValueError("All HMM fits failed")
+    
+    # Find best model by BIC
+    best_result = min(valid_results, key=lambda x: x['bic'])
+    
+    duration = time.time() - start_time
+    
+    return best_result['model'], valid_results, duration
+
+
 def fit_hmm(X: np.ndarray, n_states: int, covariance_type: str, n_iter: int, random_state: int) -> GaussianHMM:
+    """
+    Fit HMM model (standard version without convergence tracking).
+    
+    Args:
+        X: Training data
+        n_states: Number of states
+        covariance_type: Covariance type
+        n_iter: Maximum EM iterations
+        random_state: Random seed
+    
+    Returns:
+        model: Fitted HMM model
+    """
     model = GaussianHMM(
         n_components=n_states,
         covariance_type=covariance_type,
@@ -90,7 +218,88 @@ def fit_hmm(X: np.ndarray, n_states: int, covariance_type: str, n_iter: int, ran
     model.fit(X)
     return model
 
+
+def fit_hmm_with_convergence(X: np.ndarray, n_states: int, covariance_type: str, n_iter: int, random_state: int) -> tuple:
+    """
+    Fit HMM model with EM convergence tracking.
+    
+    Args:
+        X: Training data
+        n_states: Number of states
+        covariance_type: Covariance type
+        n_iter: Maximum EM iterations
+        random_state: Random seed
+    
+    Returns:
+        model: Fitted HMM model
+    convergence_info: Dictionary with convergence metrics
+    """
+    convergence_info = {
+        'n_states': n_states,
+        'covariance_type': covariance_type,
+        'n_iter': n_iter,
+        'random_state': random_state,
+        'iterations': [],
+        'log_likelihoods': [],
+        'converged': False,
+        'final_iteration': None,
+        'final_log_likelihood': None
+    }
+    
+    # Track convergence by fitting with increasing iterations
+    for i in range(1, n_iter + 1):
+        temp_model = GaussianHMM(
+            n_components=n_states,
+            covariance_type=covariance_type,
+            n_iter=i,
+            random_state=random_state,
+            init_params='stmc'
+        )
+        temp_model.fit(X)
+        ll = temp_model.score(X)
+        convergence_info['iterations'].append(i)
+        convergence_info['log_likelihoods'].append(ll)
+        
+        # Check for convergence (log-likelihood change < threshold)
+        if i > 1:
+            ll_change = abs(convergence_info['log_likelihoods'][-1] - convergence_info['log_likelihoods'][-2])
+            if ll_change < 1e-6:  # Convergence threshold
+                convergence_info['converged'] = True
+                convergence_info['final_iteration'] = i
+                convergence_info['final_log_likelihood'] = ll
+                break
+    
+    # Fit final model with full n_iter
+    model = GaussianHMM(
+        n_components=n_states,
+        covariance_type=covariance_type,
+        n_iter=n_iter,
+        random_state=random_state,
+        init_params='stmc'
+    )
+    model.fit(X)
+    convergence_info['final_log_likelihood'] = model.score(X)
+    convergence_info['final_iteration'] = n_iter
+    
+    return model, convergence_info
+
 def label_states_by_mean_return(model: GaussianHMM) -> tuple[dict[int, str], np.ndarray, np.ndarray]:
+    """
+    Label HMM states based on mean returns using training data only.
+    
+    CRITICAL: This function must be called on training data only.
+    The resulting state labels must be frozen and saved for use on test data.
+    Never re-compute state labels using test period data as this introduces
+    look-ahead bias and invalidates the trading strategy evaluation.
+    
+    Args:
+        model: Fitted HMM model (trained on training data only)
+        
+    Returns:
+        labels: Dictionary mapping state numbers to regime labels
+        state_means: Mean returns for each state (from training data)
+        order: Ordering of states by mean return
+    """
     state_means = model.means_[:, 0]
     order = np.argsort(state_means)
     n_states = len(state_means)
@@ -127,6 +336,54 @@ def label_states_by_mean_return(model: GaussianHMM) -> tuple[dict[int, str], np.
                 labels[s] = f"State {s} (Mid-{rank})"
     
     return labels, state_means, order
+
+
+def load_frozen_state_mapping(asset_name: str, data_dir: str = "data/processed") -> dict[int, str]:
+    """
+    Load frozen state mapping from training data.
+    
+    This function loads the state labels that were computed from training data
+    and frozen for use on test data. This prevents look-ahead bias in regime
+    interpretation during trading strategy evaluation.
+    
+    Args:
+        asset_name: Name of the asset (e.g., "BTC-USD")
+        data_dir: Directory containing the frozen state mapping file
+        
+    Returns:
+        Dictionary mapping state numbers to regime labels (frozen from training)
+        
+    Raises:
+        FileNotFoundError: If frozen state mapping file does not exist
+        ValueError: If the mapping was not properly frozen from training data
+    """
+    import json
+    from pathlib import Path
+    
+    filename = f"{asset_name.lower().replace('-', '_')}_frozen_state_mapping.json"
+    filepath = Path(data_dir) / filename
+    
+    if not filepath.exists():
+        raise FileNotFoundError(
+            f"Frozen state mapping not found: {filepath}\n"
+            f"Please run the training experiment to generate the frozen state mapping. "
+            f"The mapping must be computed from training data and frozen for test use."
+        )
+    
+    with open(filepath, 'r') as f:
+        mapping_data = json.load(f)
+    
+    # Validate that the mapping was properly frozen from training data
+    if not mapping_data.get('frozen_from_training', False):
+        raise ValueError(
+            f"State mapping in {filepath} was not properly frozen from training data. "
+            f"This introduces look-ahead bias. Please regenerate the mapping using training data only."
+        )
+    
+    # Convert state labels back to integer keys (JSON stores as strings)
+    state_labels = {int(k): v for k, v in mapping_data['state_labels'].items()}
+    
+    return state_labels
 
 def plot_price_with_regimes(df: pd.DataFrame, state_labels: dict[int, str], title: str, save_path: str = None) -> None:
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 10), sharex=True, gridspec_kw={'height_ratios': [3, 1]})

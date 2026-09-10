@@ -11,7 +11,7 @@ class DataConfig:
 
 @dataclass
 class HMMConfig:
-    n_states: int = 3
+    n_states: int = 3  # Conceptual: 3-state bull/neutral/bear model, but actual states determined by data
     covariance_type: str = "full"
     n_iter: int = 300
     random_state: int = 42

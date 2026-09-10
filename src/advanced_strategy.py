@@ -20,21 +20,41 @@ REGIME_COLORS = {
 # ==================== TRADING SIGNALS ====================
 
 class SignalGenerator:
-    """Generate clear, interpretable trading signals from HMM regimes."""
+    """
+    Generate trading signals using the single ex ante HMM strategy.
+    
+    This implementation follows strict methodological requirements:
+    - Uses frozen state labels from training data only
+    - No strategy variations or parameter tuning on test data
+    - Single predefined strategy to prevent researcher degrees-of-freedom
+    - Proper signal lag enforcement (t-1 information for t decisions)
+    """
     
     @staticmethod
     def regime_based_signals(df, state_col='state_label', lookback=1):
         """
-        Generate trading signals based on HMM regime identification.
+        Generate trading signals using the single ex ante HMM strategy.
         
-        Signals are derived from regime labels:
-        - Signal = 1 when in bull regime (profitable position)
-        - Signal = 0 when in neutral or bear regime (flat/no position)
+        STRATEGY RULES (Ex Ante Defined):
+        - Bull regime (positive expected return): LONG position (+1)
+        - Neutral regime (near-zero expected return): FLAT position (0)
+        - Bear regime (negative expected return): FLAT position (0)
         
-        Entry/exit markers show regime TRANSITIONS for visibility.
+        CRITICAL METHODOLOGICAL REQUIREMENTS:
+        1. State labels must be frozen from training data (never re-labeled using test data)
+        2. Trading signals use only information available at t-1 for decisions at t
+        3. No posterior probabilities or thresholds (prevents researcher degrees-of-freedom)
+        4. This is the ONLY strategy variant - no momentum filtering or other variations
+        
+        Mathematical Formulation:
+        Signal at time t: s_t = f(S_{t-1})
+        where S_{t-1} is the regime state at time t-1 (from frozen mapping)
+        
+        Position at time t: w_t = s_{t-1}
+        Trading return: r_{p,t} = w_{t-1} * r_t - c * |w_t - w_{t-1}|
         
         Args:
-            df: DataFrame with state_label column
+            df: DataFrame with state_label column (using frozen training-based labels)
             state_col: Column name containing regime labels
             lookback: Use t-1 regime for signal (avoid look-ahead bias)
         
@@ -44,10 +64,14 @@ class SignalGenerator:
         df = df.copy()
         
         # Signal mapping: 1 = long (bull), 0 = flat (everything else)
+        # This is the ex ante defined strategy - no variations allowed
         signal_map = {
             "High-return (bull-like)": 1,      # LONG (buy signal)
+            "Bull (High-return)": 1,           # LONG (alternative label format)
             "Neutral": 0,                       # FLAT (no position)
-            "Low-return (bear-like)": 0        # FLAT (avoid shorting)
+            "Low-return (bear-like)": 0,        # FLAT (avoid shorting)
+            "Bear (Low-return)": 0,             # FLAT (alternative label format)
+            "Strong Bear (Very Low)": 0,        # FLAT (even strong bear = flat)
         }
         
         # Use lagged regime to avoid look-ahead bias
@@ -60,40 +84,6 @@ class SignalGenerator:
         df['position_change'] = df['signal'].diff()
         df['entry'] = df['position_change'] == 1      # Transition: not-long → long
         df['exit'] = df['position_change'] == -1      # Transition: long → not-long
-        
-        return df
-    
-    @staticmethod
-    def momentum_filtered_signals(df, state_col='state_label', 
-                                  momentum_col='log_return', 
-                                  momentum_window=5,
-                                  momentum_threshold=0.001):
-        """
-        Enhance signals with momentum confirmation.
-        Only take signals when momentum supports the regime.
-        """
-        df = df.copy()
-        
-        # Calculate momentum
-        df['momentum'] = df[momentum_col].rolling(momentum_window).mean()
-        
-        # Base signals
-        signal_map = {
-            "High-return (bull-like)": 1,
-            "Neutral": 0,
-            "Low-return (bear-like)": -1
-        }
-        df['base_signal'] = df[state_col].shift(1).map(signal_map).fillna(0)
-        
-        # Filter by momentum
-        df['signal'] = 0
-        df.loc[(df['base_signal'] == 1) & (df['momentum'] > momentum_threshold), 'signal'] = 1
-        df.loc[(df['base_signal'] == 1) & (df['momentum'] <= momentum_threshold), 'signal'] = 0
-        df.loc[df['base_signal'] == -1, 'signal'] = -1
-        
-        df['position_change'] = df['signal'].diff()
-        df['entry'] = df['position_change'] > 0
-        df['exit'] = df['position_change'] < 0
         
         return df
 

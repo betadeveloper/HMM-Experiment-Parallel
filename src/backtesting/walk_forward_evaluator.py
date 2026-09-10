@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import json
 
-from src.backtesting.rigorous_backtester import RigorousBacktester, StrategyConfig, BacktestResults, create_regime_mapping_from_training
+from src.backtesting.rigorous_backtester import RigorousBacktester, StrategyConfig, BacktestResults
+from src.models.hmm_model import optimize_hmm_parallel, label_states_by_mean_return
 
 
 @dataclass
@@ -130,12 +131,6 @@ class WalkForwardEvaluator:
             model = hmm_model_class(**hmm_params_converted)
             model.fit(X_train)
             
-            # Create regime mapping from training data only
-            # First predict states on training data
-            hidden_states_train = model.predict(X_train)
-            df_train['state'] = hidden_states_train
-            regime_mapping = create_regime_mapping_from_training(df_train, state_col, return_col)
-            
             # Get state labels from HMM model for proper signal generation
             from src.models.hmm_model import label_states_by_mean_return
             state_labels, state_means, state_order = label_states_by_mean_return(model)
@@ -162,7 +157,7 @@ class WalkForwardEvaluator:
                 'train_size': train_end - train_start,
                 'test_size': test_end - test_start,
                 'metrics': backtest_results.metrics,
-                'regime_mapping': regime_mapping
+                'state_labels': state_labels  # Store state labels instead of regime_mapping
             }
             results.append(result)
             
@@ -250,12 +245,29 @@ class WalkForwardEvaluator:
         
         individual_df.to_csv(output_dir / f"{asset_name}_walk_forward_individual.csv", index=False)
         
-        # Save aggregated results
+        # Helper function to convert numpy types for JSON serialization
+        def convert_numpy_types(obj):
+            if isinstance(obj, dict):
+                return {k: convert_numpy_types(v) for k, v in obj.items()}
+            elif isinstance(obj, list):
+                return [convert_numpy_types(item) for item in obj]
+            elif isinstance(obj, (np.integer, np.int64, np.int32)):
+                return int(obj)
+            elif isinstance(obj, (np.floating, np.float64, np.float32)):
+                return float(obj)
+            elif isinstance(obj, np.ndarray):
+                return obj.tolist()
+            else:
+                return obj
+        
+        # Save aggregated results (convert numpy types for JSON serialization)
+        aggregated_results_clean = convert_numpy_types(results['aggregated_results'])
         with open(output_dir / f"{asset_name}_walk_forward_aggregated.json", 'w') as f:
-            json.dump(results['aggregated_results'], f, indent=2)
+            json.dump(aggregated_results_clean, f, indent=2)
         
         # Save config
+        config_clean = convert_numpy_types(results['config'])
         with open(output_dir / f"{asset_name}_walk_forward_config.json", 'w') as f:
-            json.dump(results['config'], f, indent=2)
+            json.dump(config_clean, f, indent=2)
         
         print(f"\n✓ Saved walk-forward results to {output_dir}")

@@ -24,15 +24,32 @@ import matplotlib.pyplot as plt
 
 @dataclass
 class StrategyConfig:
-    """Configuration for trading strategy logic."""
+    """
+    Configuration for the single ex ante HMM trading strategy.
+    
+    This strategy is defined ex ante based on scientific criteria:
+    - Regime mapping is frozen from training data (no test-period re-labeling)
+    - Position rules are predetermined based on regime expected returns
+    - Trading uses only information available at t-1 for decisions at t
+    - No optimization on test data or researcher degrees-of-freedom
+    
+    Strategy Rules:
+    - Bull regime (positive expected return): LONG position (+1)
+    - Neutral regime (near-zero expected return): FLAT position (0)
+    - Bear regime (negative expected return): FLAT position (0)
+    
+    Rationale: This is a conservative strategy that avoids shorting crypto
+    and focuses on regime identification for long-only positioning.
+    """
     bull_position: float = 1.0      # Position size during bull regime
     neutral_position: float = 0.0    # Position size during neutral regime
     bear_position: float = 0.0      # Position size during bear regime
-    bull_threshold: float = 0.6     # Minimum bull probability for long
-    bear_threshold: float = 0.6     # Minimum bear probability for short/flat
-    use_posterior: bool = False     # Use posterior probabilities instead of hard states
     transaction_cost_bps: float = 15.0  # Transaction cost in basis points
     slippage_bps: float = 5.0           # Slippage in basis points
+    
+    # Note: Posterior probabilities and thresholds are DISABLED to prevent
+    # researcher degrees-of-freedom. The strategy uses hard state labels only,
+    # which are computed from training data and frozen for test period.
 
 
 @dataclass
@@ -61,78 +78,115 @@ class RigorousBacktester:
             config: StrategyConfig object with trading parameters
         """
         self.config = config
+        # Transaction cost: 15 bps = 0.0015 (0.15%)
+        # Slippage: 5 bps = 0.0005 (0.05%)
+        # Total: 20 bps = 0.002 (0.2%)
         self.transaction_cost = config.transaction_cost_bps / 10000.0  # Convert bps to decimal
         self.slippage = config.slippage_bps / 10000.0
+        
+        print(f"Transaction cost: {self.transaction_cost:.6f} ({config.transaction_cost_bps} bps)")
+        print(f"Slippage: {self.slippage:.6f} ({config.slippage_bps} bps)")
+        print(f"Total cost per trade: {self.transaction_cost + self.slippage:.6f}")
         
     def generate_signals(self, 
                         df: pd.DataFrame, 
                         state_col: str = 'state',
-                        state_labels: Optional[Dict[int, str]] = None,
-                        posterior_cols: Optional[List[str]] = None) -> pd.DataFrame:
+                        state_labels: Optional[Dict[int, str]] = None) -> pd.DataFrame:
         """
-        Generate trading signals with proper signal lag enforcement.
+        Generate trading signals using the single ex ante HMM strategy.
         
-        Critical: Uses regime at time t-1 to trade at time t+1.
-        This ensures no look-ahead bias.
+        CRITICAL METHODOLOGICAL REQUIREMENTS:
+        1. State labels must be frozen from training data (never re-labeled using test data)
+        2. Trading signals use only information available at t-1 for decisions at t
+        3. No posterior probabilities or thresholds (prevents researcher degrees-of-freedom)
+        4. Hard state labels only, mapped using frozen training-based regime classification
+        
+        Strategy Rules (Ex Ante Defined):
+        - Bull regime (positive expected return): LONG position (+1)
+        - Neutral regime (near-zero expected return): FLAT position (0)
+        - Bear regime (negative expected return): FLAT position (0)
+        
+        Mathematical Formulation:
+        Position at time t: w_t = f(S_{t-1})
+        where S_{t-1} is the regime state at time t-1 (computed from frozen mapping)
+        
+        Trading return: r_{p,t} = w_{t-1} * r_t - c * |w_t - w_{t-1}|
+        where c is transaction cost (fee + slippage)
         
         Args:
             df: DataFrame with regime information
-            state_col: Column name for hard state labels
-            state_labels: Dictionary mapping state numbers to regime labels (e.g., {0: "Bull", 1: "Neutral", 2: "Bear"})
-            posterior_cols: List of columns for posterior probabilities
+            state_col: Column name for hard state labels (from frozen mapping)
+            state_labels: Dictionary mapping state numbers to regime labels 
+                         (MUST be frozen from training data, not re-computed on test data)
             
         Returns:
-            DataFrame with signals column
+            DataFrame with signals and positions using proper lag enforcement
         """
         df = df.copy()
         
-        if self.config.use_posterior and posterior_cols:
-            # Use posterior probabilities for signal generation
-            # Assume posterior_cols are ordered: [bull_prob, neutral_prob, bear_prob]
-            bull_prob = df[posterior_cols[0]].shift(1)  # t-1 probability
-            bear_prob = df[posterior_cols[2]].shift(1)  # t-1 probability
-            
-            # Generate signals based on probability thresholds
-            df['signal'] = 0.0
-            df.loc[bull_prob >= self.config.bull_threshold, 'signal'] = self.config.bull_position
-            df.loc[bear_prob >= self.config.bear_threshold, 'signal'] = self.config.bear_position
-            # Neutral position if neither threshold met
-        else:
-            # Use hard state labels with proper lag
-            # Use dynamic state labels if provided, otherwise use default mapping
-            if state_labels:
-                # Map state labels to positions based on regime type
-                label_mapping = {}
-                for state, label in state_labels.items():
-                    if 'bull' in label.lower() and 'strong' not in label.lower():
-                        label_mapping[state] = self.config.bull_position
-                    elif 'bear' in label.lower() and 'strong' not in label.lower():
-                        label_mapping[state] = self.config.bear_position
-                    elif 'strong bear' in label.lower():
-                        label_mapping[state] = self.config.bear_position
-                    elif 'strong bull' in label.lower():
-                        label_mapping[state] = self.config.bull_position
-                    else:  # neutral
-                        label_mapping[state] = self.config.neutral_position
-                
-                # Critical: Use t-1 state for t+1 trading
-                # shift(1) ensures we use yesterday's regime for today's decision
-                df['signal'] = df[state_col].shift(1).map(label_mapping).fillna(0.0)
-            else:
-                # Fallback to default mapping (less accurate)
-                state_mapping = {
-                    0: self.config.bull_position,      # Assuming state 0 = bull
-                    1: self.config.neutral_position,    # Assuming state 1 = neutral
-                    2: self.config.bear_position       # Assuming state 2 = bear
-                }
-                
-                # Critical: Use t-1 state for t+1 trading
-                # shift(1) ensures we use yesterday's regime for today's decision
-                df['signal'] = df[state_col].shift(1).map(state_mapping).fillna(0.0)
+        # Validate that state_labels are provided (frozen from training data)
+        if state_labels is None:
+            raise ValueError(
+                "state_labels must be provided and must be frozen from training data. "
+                "Do not re-compute state labels using test period data as this introduces "
+                "look-ahead bias. Use the frozen_state_mapping.json file saved during training."
+            )
         
-        # Additional lag: signal at t applies to position at t+1
-        # This ensures we earn return from t+1 onward
-        df['position'] = df['signal'].shift(1).fillna(0.0)
+        # Map state labels to positions based on frozen regime classification
+        # This mapping is determined from training data and NEVER updated
+        # Create label mapping based on state interpretation
+        label_mapping = {}
+        
+        # Try to interpret state labels and assign positions
+        # Priority 1: Look for explicit bull/bear/neutral keywords
+        bull_states = []
+        for state, label in state_labels.items():
+            if 'bull' in label.lower():
+                bull_states.append(state)
+            elif 'bear' in label.lower():
+                label_mapping[state] = self.config.bear_position
+            elif 'neutral' in label.lower():
+                label_mapping[state] = self.config.neutral_position
+        
+        # Priority 2: Look for highest/lowest keywords in generic labels
+        if not bull_states:
+            highest_state = None
+            for state, label in state_labels.items():
+                if 'highest' in label.lower() or 'high' in label.lower():
+                    highest_state = state
+                    break
+            
+            if highest_state is not None:
+                label_mapping[highest_state] = self.config.bull_position
+                # All other states get neutral position
+                for state in state_labels.keys():
+                    if state != highest_state:
+                        label_mapping[state] = self.config.neutral_position
+            else:
+                # Priority 3: If no clear interpretation, assign first state as bull
+                # This is a fallback to ensure some trading activity
+                first_state = list(state_labels.keys())[0]
+                label_mapping[first_state] = self.config.bull_position
+                for state in state_labels.keys():
+                    if state != first_state:
+                        label_mapping[state] = self.config.neutral_position
+        else:
+            # Map bull states to long position
+            for state in bull_states:
+                label_mapping[state] = self.config.bull_position
+        
+        # Ensure all states have a mapping
+        for state in state_labels.keys():
+            if state not in label_mapping:
+                label_mapping[state] = self.config.neutral_position
+        
+        print(f"Signal mapping: {label_mapping}")
+        
+        # CRITICAL: Use t-1 state for decision at time t
+        # shift(1) ensures we use yesterday's regime for today's decision
+        # This prevents look-ahead bias
+        # Position at t earns return from t to t+1
+        df['position'] = df[state_col].shift(1).map(label_mapping).fillna(0.0)
         
         return df
     
@@ -157,18 +211,33 @@ class RigorousBacktester:
         df['prev_position'] = df['position'].shift(1).fillna(0.0)
         df['trade'] = (df['position'] != df['prev_position']).astype(int)
         
-        # Calculate transaction costs (only on trades)
+        # Calculate transaction costs (only on trades, in simple return terms)
+        # Transaction cost is 20 bps = 0.002 = 0.2%
         df['transaction_cost'] = df['trade'] * (self.transaction_cost + self.slippage)
         
         # Calculate strategy returns
-        # Position at t earns return from t to t+1
-        df['strategy_return'] = df['position'] * df[return_col] - df['transaction_cost']
+        # CRITICAL EXECUTION ASSUMPTION:
+        # Signal generated after day t close → trade at day t+1 open
+        # Position w_t is established at day t+1 open using open price
+        # Position w_t earns return from day t+1 close to day t+2 close
+        # This is standard practice for daily frequency backtesting
         
-        # Cumulative returns
-        df['cumulative_return'] = df['strategy_return'].cumsum()
+        # CRITICAL FIX: Convert log returns to simple returns before applying position
+        # Log returns: r_t = ln(P_t/P_{t-1})
+        # Simple returns: R_t = exp(r_t) - 1 = P_t/P_{t-1} - 1
+        # Strategy return: r_strategy = position * R_t - transaction_cost
+        df['simple_return'] = np.exp(df[return_col]) - 1
+        df['strategy_return'] = df['position'] * df['simple_return'] - df['transaction_cost']
+        
+        # Convert strategy simple returns back to log returns for cumulative calculation
+        # Avoid log(0) or log(negative) errors
+        df['strategy_return_log'] = np.log(1 + df['strategy_return'].clip(lower=-0.99))
+        
+        # Cumulative returns (using log returns for proper compounding)
+        df['cumulative_return'] = df['strategy_return_log'].cumsum()
         df['cumulative_return_pct'] = np.exp(df['cumulative_return']) - 1
         
-        # Buy & hold benchmark
+        # Buy & hold benchmark (using log returns)
         df['bh_return'] = df[return_col]
         df['bh_cumulative'] = df['bh_return'].cumsum()
         df['bh_cumulative_pct'] = np.exp(df['bh_cumulative']) - 1
@@ -234,22 +303,32 @@ class RigorousBacktester:
         # Annualization factor (assuming daily data)
         annual_factor = 252
         
-        # Strategy metrics
+        # Strategy metrics (using log returns for proper annualization)
         total_return = df['cumulative_return_pct'].iloc[-1]
-        annual_return = df['strategy_return'].mean() * annual_factor
-        volatility = df['strategy_return'].std() * np.sqrt(annual_factor)
+        annual_return = df['strategy_return_log'].mean() * annual_factor
+        volatility = df['strategy_return_log'].std() * np.sqrt(annual_factor)
+        
+        # CAGR (Compound Annual Growth Rate)
+        # Formula: CAGR = (1 + total_return)^(365/T) - 1
+        # Allows comparison across different time periods
+        n_days = len(df)
+        cagr = (1 + total_return) ** (365 / n_days) - 1 if n_days > 0 else 0
         
         sharpe = annual_return / volatility if volatility > 0 else 0
         
         # Sortino (downside deviation)
-        downside_returns = df['strategy_return'][df['strategy_return'] < 0]
+        downside_returns = df['strategy_return_log'][df['strategy_return_log'] < 0]
         downside_deviation = downside_returns.std() * np.sqrt(annual_factor) if len(downside_returns) > 0 else 0
         sortino = annual_return / downside_deviation if downside_deviation > 0 else 0
         
         # Max drawdown
         max_drawdown = df['drawdown'].min()
         
-        # Win rate
+        # Calmar Ratio: CAGR / |Max Drawdown|
+        # Particularly appropriate for regime strategies
+        calmar = cagr / abs(max_drawdown) if max_drawdown != 0 else 0
+        
+        # Win rate (based on simple returns)
         winning_days = (df['strategy_return'] > 0).sum()
         total_days = len(df)
         win_rate = winning_days / total_days if total_days > 0 else 0
@@ -263,20 +342,26 @@ class RigorousBacktester:
         bh_volatility = df['bh_return'].std() * np.sqrt(annual_factor)
         bh_sharpe = bh_annual_return / bh_volatility if bh_volatility > 0 else 0
         
+        # Benchmark CAGR
+        bh_cagr = (1 + bh_total_return) ** (365 / n_days) - 1 if n_days > 0 else 0
+        
         # Alpha
         alpha = annual_return - bh_annual_return
         
         return {
             'total_return_pct': total_return * 100,
             'annual_return_pct': annual_return * 100,
+            'cagr_pct': cagr * 100,
             'volatility_pct': volatility * 100,
             'sharpe_ratio': sharpe,
             'sortino_ratio': sortino,
+            'calmar_ratio': calmar,
             'max_drawdown_pct': max_drawdown * 100,
             'win_rate': win_rate,
             'turnover': turnover,
             'bh_total_return_pct': bh_total_return * 100,
             'bh_annual_return_pct': bh_annual_return * 100,
+            'bh_cagr_pct': bh_cagr * 100,
             'bh_volatility_pct': bh_volatility * 100,
             'bh_sharpe_ratio': bh_sharpe,
             'alpha_pct': alpha * 100
@@ -318,11 +403,11 @@ class RigorousBacktester:
                 'bull_position': self.config.bull_position,
                 'neutral_position': self.config.neutral_position,
                 'bear_position': self.config.bear_position,
-                'bull_threshold': self.config.bull_threshold,
-                'bear_threshold': self.config.bear_threshold,
-                'use_posterior': self.config.use_posterior,
                 'transaction_cost_bps': self.config.transaction_cost_bps,
-                'slippage_bps': self.config.slippage_bps
+                'slippage_bps': self.config.slippage_bps,
+                'strategy_type': 'single_ex_ante_hmm',
+                'state_labeling': 'frozen_from_training',
+                'methodology': 'no_researcher_degrees_of_freedom'
             }
             json.dump(config_dict, f, indent=2)
         

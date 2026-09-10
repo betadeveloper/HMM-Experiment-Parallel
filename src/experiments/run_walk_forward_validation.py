@@ -23,21 +23,25 @@ from src.features import build_features
 from src.models.hmm_model import fit_hmm, label_states_by_mean_return
 from src.advanced_strategy import SignalGenerator, StrategyBacktester
 
-def walk_forward_validation(df_feat, X, n_windows=5, n_states=4, cov_type='full', transaction_cost=0.002):
+def walk_forward_validation(df_feat, X, n_windows=5, n_states=None, cov_type='full', transaction_cost=0.002):  # Data-driven: n_states determined by BIC
     """
-    Perform walk-forward validation.
+    Perform walk-forward validation with rolling windows.
+    
+    METHODOLOGICAL NOTE: Data-driven state count selection
+    - If n_states is None: Use BIC minimization to select optimal state count (1-6 range) for each window
+    - If n_states is specified: Use the specified state count for all windows
+    - Interpretation: States mapped to bull/neutral/bear regimes based on mean returns
     
     Args:
         df_feat: DataFrame with features
         X: Feature matrix
-        n_windows: Number of walk-forward windows
-        n_states: Number of HMM states
+        n_windows: Number of rolling windows
+        n_states: Number of HMM states (None for data-driven selection per window)
         cov_type: Covariance type
-        transaction_cost: Transaction cost
+        transaction_cost: Transaction cost per trade
     
     Returns:
         DataFrame with walk-forward results
-    """
     n_samples = len(X)
     window_size = n_samples // n_windows
     
@@ -62,14 +66,31 @@ def walk_forward_validation(df_feat, X, n_windows=5, n_states=4, cov_type='full'
         print(f"   Train: {len(X_train)} samples, Test: {len(X_test)} samples")
         
         try:
-            # Train HMM
-            model = fit_hmm(
-                X_train,
-                n_states=n_states,
-                covariance_type=cov_type,
-                n_iter=300,
-                random_state=42
-            )
+            # Train HMM (data-driven state selection if n_states is None)
+            if n_states is None:
+                # Data-driven selection: Use BIC minimization to find optimal state count
+                from src.models.hmm_model import optimize_hmm_parallel
+                print(f"   → Data-driven state count selection (1-6 range)")
+                model, results_opt, _ = optimize_hmm_parallel(
+                    X_train,
+                    n_states_range=[1, 2, 3, 4, 5, 6],
+                    cov_types=[cov_type],
+                    n_restarts=3,
+                    n_iter=300,
+                    n_jobs=4
+                )
+                window_n_states = model.n_components
+                print(f"   → Selected n_states={window_n_states} based on BIC minimization")
+            else:
+                # Use specified state count
+                model = fit_hmm(
+                    X_train,
+                    n_states=n_states,
+                    covariance_type=cov_type,
+                    n_iter=300,
+                    random_state=42
+                )
+                window_n_states = n_states
             
             # Generate regime labels for test set
             hidden_states = model.predict(X_test)
@@ -164,7 +185,7 @@ def test_walk_forward_for_asset(asset_name, product_id):
     df_feat, X, feature_cols, scaler = build_features(candles, vol_window=data_cfg.vol_window)
     
     # Perform walk-forward validation
-    results_df = walk_forward_validation(df_feat, X, n_windows=5, n_states=4, cov_type='full')
+    results_df = walk_forward_validation(df_feat, X, n_windows=5, n_states=None, cov_type='full')  # Data-driven: BIC selection
     
     if not results_df.empty:
         # Calculate aggregate statistics

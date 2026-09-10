@@ -42,7 +42,7 @@ def main():
     # Expanded comprehensive grid for thorough optimization
     # More states, iterations, and covariance types for better model selection
     param_grid = {
-        'n_states': [2, 3, 4, 5, 6, 7, 8],
+        'n_states': [1, 2, 3, 4, 5, 6],  # Data-driven: Testing 1-6 states, selection based on features
         'covariance_type': ['full', 'diag', 'tied', 'spherical'],
         'n_iter': [100, 200, 300, 500]
     }

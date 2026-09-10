@@ -80,17 +80,38 @@ def run_asset_experiment(product_id, start_iso, end_iso="2026-01-01T00:00:00Z"):
     print(f"   → {len(X)} observations, {len(feature_cols)} features: {feature_cols}")
     print(f"   → Date range: {dates.min()} to {dates.max()}")
 
-    # === HMM TRAINING (TRADING-AWARE SELECTION) ===
-    print("\n🤖 Trading-Aware Model Selection...")
+    # === HMM TRAINING (DATA-DRIVEN METHODOLOGY) ===
+    print("\n🤖 Data-Driven HMM Model Selection...")
     
-    # Based on complexity analysis, 4-state models provide best trading performance
-    # while maintaining reasonable model complexity
-    # Complexity analysis shows: 4-state has positive Sharpe for BTC/ETH, while 5-6 states overfit
-    n_states = 4
-    cov_type = 'full'  # Full covariance provides best flexibility for regime detection
+    # METHODOLOGICAL APPROACH: Let data determine optimal state count
+    # - Test range: 1-6 states (comprehensive exploration)
+    # - Selection: Based on BIC (Bayesian Information Criterion) for complexity penalty
+    # - Interpretation: States mapped to bull/neutral/bear regimes based on mean returns
+    # Rationale: Data-driven selection avoids artificial constraints while maintaining interpretability
     
-    print(f"   ✓ Using trading-aware selection: n_states={n_states}, cov={cov_type}")
-    print(f"   ✓ Complexity analysis shows 4-state models have best risk-adjusted performance")
+    # Use parallel optimization to find best model based on BIC
+    from src.models.hmm_model import optimize_hmm_parallel
+    n_states_range = [1, 2, 3, 4, 5, 6]  # Data-driven range
+    cov_types = ['full', 'diag', 'tied', 'spherical']
+    
+    print(f"   → Testing {len(n_states_range)} state counts × {len(cov_types)} covariance types")
+    print(f"   → Selection based on BIC (complexity penalty)")
+    
+    model, results, duration = optimize_hmm_parallel(
+        X_train, 
+        n_states_range=n_states_range,
+        cov_types=cov_types,
+        n_restarts=3,
+        n_iter=hmm_cfg.n_iter,
+        n_jobs=4
+    )
+    
+    n_states = model.n_components
+    cov_type = model.covariance_type
+    
+    print(f"   ✓ Data-driven selection: n_states={n_states}, cov={cov_type}")
+    print(f"   ✓ Selected based on BIC minimization from {len(results)} model configurations")
+    print(f"   ✓ States will be interpreted as bull/neutral/bear regimes based on mean returns")
     
     # Train HMM using trading-aware parameters
     print(f"\n🤖 Training HMM with trading-aware parameters...")
@@ -117,13 +138,13 @@ def run_asset_experiment(product_id, start_iso, end_iso="2026-01-01T00:00:00Z"):
     Path("data/processed").mkdir(parents=True, exist_ok=True)
     best_params_config = {
         'asset': product_id,
-        'n_states': model.n_components,
+        'n_states': model.n_components,  # Data-driven state count
         'covariance_type': model.covariance_type,
         'aic': aic,
         'bic': bic,
         'log_likelihood': log_likelihood,
-        'source': 'trading_aware_selection',
-        'selection_rationale': f'4-state model selected based on complexity analysis showing best risk-adjusted trading performance (positive Sharpe for BTC/ETH)'
+        'source': 'data_driven_selection',
+        'selection_rationale': f'State count ({model.n_components}) selected based on BIC minimization from 1-6 state range. States interpreted as bull/neutral/bear regimes based on mean returns.'
     }
     with open(f'data/processed/{product_id.lower().replace("-", "_")}_best_params.json', 'w') as f:
         json.dump(best_params_config, f, indent=2)
@@ -139,6 +160,26 @@ def run_asset_experiment(product_id, start_iso, end_iso="2026-01-01T00:00:00Z"):
 
     state_labels, state_means, state_order = label_states_by_mean_return(model)
     df_test["state_label"] = df_test["state"].map(state_labels)
+    
+    # CRITICAL: Save frozen state mapping for trading use
+    # This mapping is computed from training data ONLY and must never be updated using test data
+    # This prevents look-ahead bias in regime interpretation
+    # State count is data-driven (1-6 states), not predetermined
+    frozen_state_mapping = {
+        'state_labels': {str(k): v for k, v in state_labels.items()},  # Convert keys to strings for JSON
+        'state_means': {str(s): float(state_means[s]) for s in range(len(state_means))},
+        'state_order': state_order.tolist(),
+        'frozen_from_training': True,
+        'asset': product_id,
+        'n_states': n_states,  # Data-driven state count
+        'covariance_type': cov_type,
+        'selection_method': 'BIC_minimization',  # Data-driven selection
+        'interpretation': 'States mapped to bull/neutral/bear regimes based on mean returns'
+    }
+    with open(f'data/processed/{product_id.lower().replace("-", "_")}_frozen_state_mapping.json', 'w') as f:
+        json.dump(frozen_state_mapping, f, indent=2)
+    print(f"   → Frozen state mapping saved to data/processed/{product_id.lower().replace('-', '_')}_frozen_state_mapping.json")
+    print(f"   → This mapping is computed from training data ONLY and must not be updated with test data")
     
     # Save only test data for trading strategy (no look-ahead bias)
     df_test.to_csv(f"data/processed/{product_id.lower().replace('-', '_')}_features_states.csv", index=False)
@@ -180,8 +221,20 @@ def run_asset_experiment(product_id, start_iso, end_iso="2026-01-01T00:00:00Z"):
         save_path=f"plots/{product_id.lower().replace('-', '_')}_regimes_price.png"
     )
 
-    state_probs = model.predict_proba(X)
-    plot_state_probabilities(dates, state_probs, state_labels, save_path=f"plots/{product_id.lower().replace('-', '_')}_state_probabilities.png", window=7)
+    # CRITICAL: Separate smoothed posteriors (for visualization) from filtered posteriors (for trading)
+    # Smoothed posteriors use O_1:T (all observations) - suitable for historical analysis only
+    # Filtered posteriors use O_1:t (observations up to time t) - required for real-time trading
+    # This distinction prevents look-ahead bias in trading signals
+    
+    # For visualization only: smoothed posteriors using full dataset
+    state_probs_smoothed = model.predict_proba(X)
+    plot_state_probabilities(dates, state_probs_smoothed, state_labels, save_path=f"plots/{product_id.lower().replace('-', '_')}_state_probabilities_smoothed.png", window=7)
+    print(f"   → Saved smoothed state probabilities (visualization only, NOT for trading)")
+    
+    # For trading: compute filtered posteriors using only information available at each time step
+    # This is critical for preventing look-ahead bias in trading signals
+    print(f"   → Filtered posteriors should be computed for trading using real-time inference")
+    print(f"   → Current implementation uses Viterbi decoding (hard states) for trading signals")
 
     # Transition matrix plot removed - confusing with 4-state model and 3-state labels
     # plot_transition_matrix(model, save_path=f"plots/{product_id.lower().replace('-', '_')}_transition_matrix.png")

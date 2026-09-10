@@ -75,14 +75,19 @@ def analyze_regime_stability(df_feat, model):
         'regime_durations': regime_durations
     }
 
-def test_regime_stability_for_asset(asset_name, product_id, n_states=4, cov_type='full'):
+def test_regime_stability_for_asset(asset_name, product_id, n_states=None, cov_type='full'):  # Data-driven: n_states determined by BIC
     """
     Test regime stability for a single asset.
+    
+    METHODOLOGICAL NOTE: Data-driven state count selection
+    - If n_states is None: Use BIC minimization to select optimal state count (1-6 range)
+    - If n_states is specified: Use the specified state count
+    - Interpretation: States mapped to bull/neutral/bear regimes based on mean returns
     
     Args:
         asset_name: Name of the asset
         product_id: Product ID for Coinbase API
-        n_states: Number of HMM states
+        n_states: Number of HMM states (None for data-driven selection)
         cov_type: Covariance type
     
     Returns:
@@ -110,17 +115,33 @@ def test_regime_stability_for_asset(asset_name, product_id, n_states=4, cov_type
     
     df_feat, X, feature_cols, scaler = build_features(candles, vol_window=data_cfg.vol_window)
     
-    # Train HMM
+    # Train HMM (data-driven state selection if n_states is None)
     train_size = int(0.8 * len(X))
     X_train = X[:train_size]
     
-    model = fit_hmm(
-        X_train,
-        n_states=n_states,
-        covariance_type=cov_type,
-        n_iter=300,
-        random_state=42
-    )
+    if n_states is None:
+        # Data-driven selection: Use BIC minimization to find optimal state count
+        from src.models.hmm_model import optimize_hmm_parallel
+        print(f"   → Data-driven state count selection (1-6 range)")
+        model, results, _ = optimize_hmm_parallel(
+            X_train,
+            n_states_range=[1, 2, 3, 4, 5, 6],
+            cov_types=[cov_type],
+            n_restarts=3,
+            n_iter=300,
+            n_jobs=4
+        )
+        n_states = model.n_components
+        print(f"   → Selected n_states={n_states} based on BIC minimization")
+    else:
+        # Use specified state count
+        model = fit_hmm(
+            X_train,
+            n_states=n_states,
+            covariance_type=cov_type,
+            n_iter=300,
+            random_state=42
+        )
     
     # Analyze stability
     stability_results = analyze_regime_stability(df_feat, model)
@@ -217,7 +238,7 @@ def main():
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     
     for asset_name, product_id in assets:
-        results = test_regime_stability_for_asset(asset_name, product_id, n_states=4, cov_type='full')
+        results = test_regime_stability_for_asset(asset_name, product_id, n_states=None, cov_type='full')  # Data-driven: BIC selection
         all_results[asset_name] = results
         plot_regime_stability(results, asset_name, output_dir)
     

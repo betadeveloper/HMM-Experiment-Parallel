@@ -91,14 +91,19 @@ def bootstrap_strategy_returns(df_signals, n_bootstrap=1000, random_state=42):
         'bootstrap_sharpe': bootstrap_sharpe
     }
 
-def test_significance_for_asset(asset_name, product_id, n_states=4, cov_type='full'):
+def test_significance_for_asset(asset_name, product_id, n_states=None, cov_type='full'):  # Data-driven: n_states determined by BIC
     """
     Test statistical significance for a single asset.
+    
+    METHODOLOGICAL NOTE: Data-driven state count selection
+    - If n_states is None: Use BIC minimization to select optimal state count (1-6 range)
+    - If n_states is specified: Use the specified state count
+    - Interpretation: States mapped to bull/neutral/bear regimes based on mean returns
     
     Args:
         asset_name: Name of the asset
         product_id: Product ID for Coinbase API
-        n_states: Number of HMM states
+        n_states: Number of HMM states (None for data-driven selection)
         cov_type: Covariance type
     
     Returns:
@@ -126,17 +131,33 @@ def test_significance_for_asset(asset_name, product_id, n_states=4, cov_type='fu
     
     df_feat, X, feature_cols, scaler = build_features(candles, vol_window=data_cfg.vol_window)
     
-    # Train HMM
+    # Train HMM (data-driven state selection if n_states is None)
     train_size = int(0.8 * len(X))
     X_train = X[:train_size]
     
-    model = fit_hmm(
-        X_train,
-        n_states=n_states,
-        covariance_type=cov_type,
-        n_iter=300,
-        random_state=42
-    )
+    if n_states is None:
+        # Data-driven selection: Use BIC minimization to find optimal state count
+        from src.models.hmm_model import optimize_hmm_parallel
+        print(f"   → Data-driven state count selection (1-6 range)")
+        model, results, _ = optimize_hmm_parallel(
+            X_train,
+            n_states_range=[1, 2, 3, 4, 5, 6],
+            cov_types=[cov_type],
+            n_restarts=3,
+            n_iter=300,
+            n_jobs=4
+        )
+        n_states = model.n_components
+        print(f"   → Selected n_states={n_states} based on BIC minimization")
+    else:
+        # Use specified state count
+        model = fit_hmm(
+            X_train,
+            n_states=n_states,
+            covariance_type=cov_type,
+            n_iter=300,
+            random_state=42
+        )
     
     # Generate regime labels
     hidden_states = model.predict(X)
@@ -144,14 +165,11 @@ def test_significance_for_asset(asset_name, product_id, n_states=4, cov_type='fu
     state_labels, state_means, state_order = label_states_by_mean_return(model)
     df_feat["state_label"] = df_feat["state"].map(state_labels)
     
-    # Use rigorous backtesting approach
+    # Use rigorous backtesting approach with single ex ante strategy
     strategy_config = StrategyConfig(
         bull_position=1.0,
         neutral_position=0.0,
         bear_position=0.0,
-        bull_threshold=0.6,
-        bear_threshold=0.6,
-        use_posterior=False,
         transaction_cost_bps=15.0,
         slippage_bps=5.0
     )
@@ -220,51 +238,54 @@ def test_significance_for_asset(asset_name, product_id, n_states=4, cov_type='fu
 
 def plot_significance_analysis(results, asset_name, output_dir):
     """Plot statistical significance analysis."""
-    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
     fig.suptitle(f'Statistical Significance Analysis: {asset_name}', fontsize=16, fontweight='bold')
     
-    # Bootstrap alpha distribution
-    axes[0].hist(results['bootstrap_alphas'] * 100, bins=50, alpha=0.7, color='steelblue', edgecolor='black')
-    axes[0].axvline(x=0, color='red', linestyle='--', linewidth=2, label='Zero Alpha')
-    axes[0].axvline(x=results['alpha_mean'], color='green', linestyle='-', linewidth=2, label=f'Mean: {results["alpha_mean"]:.4f}%')
-    axes[0].axvline(x=results['alpha_ci_lower'], color='orange', linestyle=':', linewidth=2, label=f'95% CI')
-    axes[0].axvline(x=results['alpha_ci_upper'], color='orange', linestyle=':', linewidth=2)
-    axes[0].set_xlabel('Alpha (%)', fontsize=12)
+    # Bootstrap Sharpe distribution
+    axes[0].hist(results['bootstrap_sharpe'], bins=50, alpha=0.7, color='purple', edgecolor='black')
+    axes[0].axvline(x=0, color='red', linestyle='--', linewidth=2, label='Zero Sharpe')
+    axes[0].axvline(x=results['sharpe_mean'], color='green', linestyle='-', linewidth=2, label=f'Mean: {results["sharpe_mean"]:.4f}')
+    axes[0].axvline(x=results['sharpe_ci_lower'], color='orange', linestyle=':', linewidth=2, label=f'95% CI')
+    axes[0].axvline(x=results['sharpe_ci_upper'], color='orange', linestyle=':', linewidth=2)
+    axes[0].set_xlabel('Sharpe Ratio', fontsize=12)
     axes[0].set_ylabel('Frequency', fontsize=12)
-    axes[0].set_title('Bootstrap Alpha Distribution', fontsize=13, fontweight='bold')
+    axes[0].set_title('Bootstrap Sharpe Distribution', fontsize=13, fontweight='bold')
     axes[0].legend()
     axes[0].grid(True, alpha=0.3)
     
-    # Bootstrap Sharpe distribution
-    axes[1].hist(results['bootstrap_sharpe'], bins=50, alpha=0.7, color='purple', edgecolor='black')
-    axes[1].axvline(x=0, color='red', linestyle='--', linewidth=2, label='Zero Sharpe')
-    axes[1].axvline(x=results['sharpe_mean'], color='green', linestyle='-', linewidth=2, label=f'Mean: {results["sharpe_mean"]:.4f}')
-    axes[1].axvline(x=results['sharpe_ci_lower'], color='orange', linestyle=':', linewidth=2, label=f'95% CI')
-    axes[1].axvline(x=results['sharpe_ci_upper'], color='orange', linestyle=':', linewidth=2)
-    axes[1].set_xlabel('Sharpe Ratio', fontsize=12)
-    axes[1].set_ylabel('Frequency', fontsize=12)
-    axes[1].set_title('Bootstrap Sharpe Distribution', fontsize=13, fontweight='bold')
-    axes[1].legend()
-    axes[1].grid(True, alpha=0.3)
+    # Performance comparison (Strategy vs B&H only, no Alpha)
+    metrics = ['Strategy\nReturn', 'B&H\nReturn']
+    values = [results['total_return'], results['bh_return']]
     
-    # Performance comparison with error bars
-    metrics = ['Strategy\nReturn', 'B&H\nReturn', 'Alpha']
-    values = [results['total_return'], results['bh_return'], results['alpha']]
-    errors = [0, 0, (results['alpha_ci_upper'] - results['alpha_ci_lower']) / 2]
+    # Use contrasting colors for better readability
+    colors = ['#1f77b4', '#ff7f0e']  # Blue for strategy, orange for B&H
+    bars = axes[1].bar(metrics, values, color=colors, alpha=0.8, width=0.6, edgecolor='black', linewidth=1.5)
+    axes[1].axhline(y=0, color='black', linestyle='-', linewidth=2)
+    axes[1].set_ylabel('Return (%)', fontsize=14, fontweight='bold')
+    axes[1].set_title('Returns Comparison', fontsize=14, fontweight='bold')
+    axes[1].grid(True, alpha=0.3, axis='y', linestyle='--')
+    axes[1].tick_params(axis='y', labelsize=11)
+    axes[1].tick_params(axis='x', labelsize=12)
     
-    colors = ['blue' if results['alpha_significant'] else 'red' if i == 2 else 'gray' for i in range(len(metrics))]
-    bars = axes[2].bar(metrics, values, yerr=errors, color=colors, alpha=0.7, capsize=10)
-    axes[2].axhline(y=0, color='black', linestyle='-', linewidth=1)
-    axes[2].set_ylabel('Return (%)', fontsize=12)
-    axes[2].set_title('Returns and Alpha Significance', fontsize=13, fontweight='bold')
-    axes[2].grid(True, alpha=0.3, axis='y')
-    
-    # Add explicit confidence interval annotation for alpha
-    ci_text = f'95% CI:\n[{results["alpha_ci_lower"]:.2f}%,\n{results["alpha_ci_upper"]:.2f}%]\n\np={results["alpha_p_value"]:.4f}\n{"Significant" if results["alpha_significant"] else "Not Significant"}'
-    axes[2].text(2, values[2] + errors[2] + 10, ci_text, 
-                 ha='center', va='bottom', fontsize=9, fontweight='bold',
-                 bbox=dict(boxstyle='round,pad=0.5', facecolor='yellow', alpha=0.5))
-    
+    # Add value labels on top of bars with better formatting
+    for bar, value in zip(bars, values):
+        height = bar.get_height()
+        label_text = f'{value:.1f}%'
+        # Adjust offset based on value magnitude
+        if height >= 0:
+            offset = 5
+            va = 'bottom'
+        else:
+            offset = -8  # Closer to bar for negative values
+            va = 'top'
+        axes[1].annotate(label_text,
+                        xy=(bar.get_x() + bar.get_width() / 2, height),
+                        xytext=(0, offset),
+                        textcoords="offset points",
+                        ha='center', va=va,
+                        fontsize=10, fontweight='bold',
+                        bbox=dict(boxstyle='round,pad=0.2', facecolor='white', 
+                                  edgecolor='gray', alpha=0.8))
     plt.tight_layout()
     output_path = f"{output_dir}/{asset_name.lower().replace('-', '_')}_significance_analysis.png"
     plt.savefig(output_path, dpi=300, bbox_inches='tight')
@@ -283,7 +304,7 @@ def main():
         ('LTC-USD', 'LTC-USD')
     ]
     
-    n_states = 4  # Based on complexity analysis
+    n_states = None  # Data-driven: Let BIC selection determine optimal state count
     cov_type = 'full'
     
     all_results = []

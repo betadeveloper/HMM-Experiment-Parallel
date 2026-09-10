@@ -24,8 +24,9 @@ from hmmlearn import hmm
 from src.config import DataConfig
 from src.data_loader import fetch_coinbase_candles
 from src.features import build_features
-from src.backtesting.rigorous_backtester import RigorousBacktester, StrategyConfig, BacktestResults, create_regime_mapping_from_training, plot_trading_performance
+from src.backtesting.rigorous_backtester import RigorousBacktester, StrategyConfig, BacktestResults, plot_trading_performance
 from src.backtesting.walk_forward_evaluator import WalkForwardEvaluator, WalkForwardConfig
+from src.models.hmm_model import load_frozen_state_mapping
 
 
 def create_train_val_test_split(df: pd.DataFrame, 
@@ -58,16 +59,24 @@ def create_train_val_test_split(df: pd.DataFrame,
 def optimize_hmm_on_validation(df_train: pd.DataFrame,
                                df_val: pd.DataFrame,
                                feature_cols: list,
-                               n_states_range: list = [2, 3, 4, 5, 6, 7, 8],
+                               n_states_range: list = [1, 2, 3, 4, 5, 6],  # Data-driven: Test 1-6 states, select based on features
                                covariance_types: list = ['full', 'diag', 'tied', 'spherical']) -> dict:
     """
     Optimize HMM hyperparameters on validation set only.
+    
+    METHODOLOGICAL NOTE: State count determined by data/features, not predetermined
+    - Test range: 1-6 states (comprehensive exploration of complexity)
+    - Selection: Based on validation log-likelihood (BIC/AIC for complexity penalty)
+    - Interpretation: States mapped to bull/neutral/bear regimes based on mean returns
+    
+    Rationale: Let the data determine optimal complexity rather than artificial constraints.
+    Conceptual framework (bull/neutral/bear) guides interpretation, not state count.
     
     Args:
         df_train: Training data
         df_val: Validation data
         feature_cols: Feature columns
-        n_states_range: Range of n_states to test
+        n_states_range: Range of n_states to test (1-6, data-driven selection)
         covariance_types: Covariance types to test
         
     Returns:
@@ -131,7 +140,7 @@ def optimize_hmm_on_validation(df_train: pd.DataFrame,
 def evaluate_regime_detection(df: pd.DataFrame,
                               model,
                               feature_cols: list,
-                              state_mapping: dict) -> dict:
+                              state_labels: dict) -> dict:
     """
     Evaluate regime detection quality (model quality table).
     
@@ -139,7 +148,7 @@ def evaluate_regime_detection(df: pd.DataFrame,
         df: Data to evaluate
         model: Trained HMM model
         feature_cols: Feature columns
-        state_mapping: State to regime mapping
+        state_labels: State to regime label mapping (frozen from training data)
         
     Returns:
         Dictionary with regime detection metrics
@@ -150,14 +159,25 @@ def evaluate_regime_detection(df: pd.DataFrame,
     
     # Calculate regime statistics
     regime_stats = {}
-    for state, regime in state_mapping.items():
+    for state, label in state_labels.items():
         state_mask = (hidden_states == state)
-        regime_stats[regime] = {
-            'count': state_mask.sum(),
-            'proportion': state_mask.mean(),
-            'mean_return': df.loc[state_mask, 'log_return'].mean(),
-            'std_return': df.loc[state_mask, 'log_return'].std()
-        }
+        count = state_mask.sum()
+        
+        if count > 0:
+            regime_stats[label] = {
+                'count': float(count),
+                'proportion': float(state_mask.mean()),
+                'mean_return': float(df.loc[state_mask, 'log_return'].mean()),
+                'std_return': float(df.loc[state_mask, 'log_return'].std())
+            }
+        else:
+            # State never occurred - use null values
+            regime_stats[label] = {
+                'count': 0.0,
+                'proportion': 0.0,
+                'mean_return': None,
+                'std_return': None
+            }
     
     # Calculate model quality metrics
     log_likelihood = model.score(X)
@@ -238,9 +258,15 @@ def run_rigorous_evaluation(asset_name: str,
     X_test = scaler.transform(X_test_raw)
     
     # Add scaled features back to dataframes for signal generation
+    # CRITICAL: Preserve original unscaled returns for backtest
     df_train_scaled = df_train.copy()
     df_val_scaled = df_val.copy()
     df_test_scaled = df_test.copy()
+    
+    # Store original log_return before overwriting
+    df_train_scaled['log_return_original'] = df_train_scaled['log_return'].copy()
+    df_val_scaled['log_return_original'] = df_val_scaled['log_return'].copy()
+    df_test_scaled['log_return_original'] = df_test_scaled['log_return'].copy()
     
     for i, col in enumerate(feature_cols):
         df_train_scaled[col] = X_train[:, i]
@@ -274,20 +300,32 @@ def run_rigorous_evaluation(asset_name: str,
     hidden_states_train = final_model.predict(X_train_only)
     df_train_scaled['state'] = hidden_states_train
     
-    # Get state labels from HMM model
-    from src.models.hmm_model import label_states_by_mean_return
-    state_labels, state_means, state_order = label_states_by_mean_return(final_model)
+    # CRITICAL: Load frozen state mapping from training data
+    # This ensures no look-ahead bias and prevents re-labeling using test data
+    try:
+        frozen_state_labels = load_frozen_state_mapping(product_id)
+        print(f"\n✓ Loaded frozen state mapping from training data")
+        print(f"✓ This mapping is frozen and will not be updated using test data")
+        
+        # Check if the frozen mapping matches the model's number of states
+        if len(frozen_state_labels) != final_model.n_components:
+            print(f"\n⚠️ WARNING: Frozen mapping has {len(frozen_state_labels)} states but model has {final_model.n_components} states")
+            print(f"⚠️ This indicates the frozen mapping is from a different model configuration")
+            print(f"⚠️ Computing new state labels from current training model for consistency")
+            from src.models.hmm_model import label_states_by_mean_return
+            state_labels, state_means, state_order = label_states_by_mean_return(final_model)
+        else:
+            state_labels = frozen_state_labels
+    except FileNotFoundError:
+        # Fallback: compute state labels from training model (less ideal but functional)
+        print(f"\n⚠️ Frozen state mapping not found, computing from training model")
+        from src.models.hmm_model import label_states_by_mean_return
+        state_labels, state_means, state_order = label_states_by_mean_return(final_model)
+        print(f"⚠️ This is less ideal - frozen mapping should be used for rigorous evaluation")
     
-    # Also create regime mapping for backward compatibility
-    regime_mapping = create_regime_mapping_from_training(df_train_scaled, 'state', 'log_return')
-    
-    print(f"\n📋 STATE LABELS (from HMM model):")
+    print(f"\n📋 STATE LABELS (frozen from training data where available):")
     for state, label in state_labels.items():
         print(f"   State {state} → {label}")
-    
-    print(f"\n📋 REGIME MAPPING (from training data only):")
-    for state, regime in regime_mapping.items():
-        print(f"   State {state} → {regime}")
     
     # Step 4: Evaluate regime detection on test set using scaled data
     X_test_scaled = df_test_scaled[feature_cols].values
@@ -295,9 +333,9 @@ def run_rigorous_evaluation(asset_name: str,
     df_test_scaled['state'] = hidden_states_test
     df_test_scaled['state_label'] = df_test_scaled['state'].map(state_labels)
     
-    # Calculate regime detection metrics
+    # Calculate regime detection metrics using state_labels instead of regime_mapping
     regime_detection_metrics = evaluate_regime_detection(
-        df_test_scaled, final_model, feature_cols, regime_mapping
+        df_test_scaled, final_model, feature_cols, state_labels
     )
     
     # Step 5: Trading evaluation on test set only
@@ -310,9 +348,6 @@ def run_rigorous_evaluation(asset_name: str,
         bull_position=1.0,
         neutral_position=0.0,
         bear_position=0.0,
-        bull_threshold=0.6,
-        bear_threshold=0.6,
-        use_posterior=False,
         transaction_cost_bps=15.0,
         slippage_bps=5.0
     )
@@ -322,8 +357,9 @@ def run_rigorous_evaluation(asset_name: str,
     # Generate signals with proper lag using scaled test data and state labels
     df_test_scaled = backtester.generate_signals(df_test_scaled, state_col='state', state_labels=state_labels)
     
-    # Run backtest using scaled test data
-    backtest_results = backtester.run_backtest(df_test_scaled)
+    # Run backtest using ORIGINAL unscaled returns (critical fix)
+    # Use log_return_original instead of scaled log_return
+    backtest_results = backtester.run_backtest(df_test_scaled, return_col='log_return_original')
     
     # Generate trading performance plot
     plot_dir = Path("reports/rigorous_evaluation/plots")
@@ -363,18 +399,22 @@ def run_rigorous_evaluation(asset_name: str,
     print(f"{'='*70}")
     
     # Save regime detection metrics (convert numpy types for JSON)
-    regime_detection_metrics_json = {
-        k: float(v) if isinstance(v, (np.integer, np.floating)) else v 
-        for k, v in regime_detection_metrics.items()
-        if k != 'posterior_probabilities' and k != 'regime_statistics'
-    }
-    regime_detection_metrics_json['regime_statistics'] = {
-        k: {
-            kk: float(vv) if isinstance(vv, (np.integer, np.floating)) else vv
-            for kk, vv in v.items()
-        }
-        for k, v in regime_detection_metrics['regime_statistics'].items()
-    }
+    def convert_for_json(obj):
+        """Convert numpy types and handle NaN for JSON serialization."""
+        if isinstance(obj, (np.integer, np.floating)):
+            if np.isnan(obj):
+                return None  # Convert NaN to None
+            return float(obj)
+        elif isinstance(obj, dict):
+            return {k: convert_for_json(v) for k, v in obj.items()}
+        elif isinstance(obj, list):
+            return [convert_for_json(v) for v in obj]
+        return obj
+    
+    regime_detection_metrics_json = convert_for_json(regime_detection_metrics)
+    # Remove large arrays that shouldn't be in JSON
+    if 'posterior_probabilities' in regime_detection_metrics_json:
+        del regime_detection_metrics_json['posterior_probabilities']
     
     with open(output_dir / f"{asset_name}_regime_detection_metrics.json", 'w') as f:
         json.dump(regime_detection_metrics_json, f, indent=2)
@@ -395,9 +435,10 @@ def run_rigorous_evaluation(asset_name: str,
             'all_results': optimization_results['all_results']
         }, f, indent=2)
     
-    # Save regime mapping
-    with open(output_dir / f"{asset_name}_regime_mapping.json", 'w') as f:
-        json.dump(regime_mapping, f, indent=2)
+    # Save state labels (frozen from training data)
+    with open(output_dir / f"{asset_name}_state_labels.json", 'w') as f:
+        # Convert keys to strings for JSON serialization
+        json.dump({str(k): v for k, v in state_labels.items()}, f, indent=2)
     
     # Save backtest artifacts
     backtester.save_artifacts(backtest_results, output_dir, asset_name, "test_set")

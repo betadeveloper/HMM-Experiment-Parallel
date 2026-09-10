@@ -1,0 +1,29 @@
+{
+  "selected_model": {
+    "asset": "BTC-USD",
+    "n_states": 5,
+    "covariance_type": "diag",
+    "validation_bic": 4078.4499321651297,
+    "validation_log_likelihood": -1804.6310363155685
+  },
+  "selection_criteria": "BIC minimization on validation data",
+  "data_split": "60/20/20 chronological",
+  "assets": [
+    "BTC-USD",
+    "ETH-USD",
+    "LTC-USD"
+  ],
+  "state_range": [
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "covariance_types": [
+    "full",
+    "diag",
+    "tied",
+    "spherical"
+  ]
+}

@@ -1,5 +1,0 @@
-Budget (min),Workers,Sequential Configs,Parallel Model Fits,Search Expansion Factor,Model-Fit Speedup (times),Efficiency (%)
-0,4,8,64,8.0,8.0,200.0
-1,4,8,344,43.0,43.0,1075.0
-2,4,8,704,88.0,88.0,2200.0
-5,4,8,1336,167.0,167.0,4175.0

@@ -1,8 +1,0 @@
-{
-  "n_states": 6,
-  "covariance_type": "full",
-  "n_parameters": 119,
-  "train_plus_validation_log_likelihood": -88781.37860233206,
-  "converged": true,
-  "iterations": 116
-}

@@ -101,9 +101,44 @@ class GMMVisualizer:
         cov_order = ['full', 'diag', 'tied', 'spherical']
         pivot_df = pivot_df[cov_order]
 
+        # Configs rejected at the train+validation refit stage: every refit
+        # attempt degenerate (see gmm_refit_candidate_stats.csv).
+        refit_degenerate = set()
+        refit_file = self.result_dir / "gmm_refit_candidate_stats.csv"
+        if refit_file.exists():
+            refit_df = pd.read_csv(refit_file)
+            for (k, c), grp in refit_df.groupby(
+                ["n_components", "covariance_type"]
+            ):
+                if grp["degenerate"].all():
+                    refit_degenerate.add((int(k), c))
+
+        # Best (minimum) BIC among degenerate restarts for configs rejected
+        # during training selection (see gmm_degenerate_config_restarts.csv).
+        # These are shown so every cell carries a number and a color.
+        degenerate_bic = {}
+        deg_file = self.result_dir / "gmm_degenerate_config_restarts.csv"
+        if deg_file.exists():
+            deg_df = pd.read_csv(deg_file)
+            for (k, c), grp in deg_df.groupby(
+                ["n_components", "covariance_type"]
+            ):
+                degenerate_bic[(int(k), c)] = float(grp["BIC"].min())
+
+        # Display matrix: fill selection-stage NaNs with the degenerate
+        # restart BIC so rejected configs still receive a colormap value.
+        display = pivot_df.copy()
+        comp_vals = pivot_df.index.tolist()
+        cov_vals = pivot_df.columns.tolist()
+        for i, n_comp in enumerate(comp_vals):
+            for j, cov in enumerate(cov_vals):
+                if pd.isna(display.iloc[i, j]):
+                    fill = degenerate_bic.get((int(n_comp), cov), np.nan)
+                    display.iloc[i, j] = fill
+
         # Create heatmap
         fig, ax = plt.subplots(figsize=(10, 6))
-        im = ax.imshow(pivot_df.values, cmap='RdYlGn_r', aspect='auto')
+        im = ax.imshow(display.values, cmap='RdYlGn_r', aspect='auto')
 
         # Set ticks
         ax.set_xticks(np.arange(len(pivot_df.columns)))
@@ -118,11 +153,24 @@ class GMMVisualizer:
         cbar = plt.colorbar(im, ax=ax)
         cbar.set_label('BIC')
 
-        # Add text annotations
-        for i in range(len(pivot_df.index)):
-            for j in range(len(pivot_df.columns)):
-                text = ax.text(j, i, f'{pivot_df.iloc[i, j]:.0f}',
-                              ha="center", va="center", color="black", fontsize=8)
+        # Add text annotations: BIC number at the same size for every cell;
+        # degenerate status shown in smaller font underneath.
+        for i, n_comp in enumerate(comp_vals):
+            for j, cov in enumerate(cov_vals):
+                value = pivot_df.iloc[i, j]
+                shown = display.iloc[i, j]
+                bic_txt = f"{shown:,.0f}" if not pd.isna(shown) else "n/a"
+                ax.text(j, i, bic_txt,
+                        ha="center", va="center", color="black", fontsize=8)
+                if pd.isna(value):
+                    status = "Degenerate"
+                elif (int(n_comp), cov) in refit_degenerate:
+                    status = "Degenerate (refit)"
+                else:
+                    status = None
+                if status:
+                    ax.text(j, i + 0.22, status,
+                            ha="center", va="center", color="black", fontsize=5)
 
         plt.tight_layout()
 

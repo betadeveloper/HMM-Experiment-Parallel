@@ -27,7 +27,14 @@ Forecast-origin alignment:
 
 Outputs:
 - reports/<experiment>/results/dm_test_results.csv   (per experiment)
-- reports/dm_test_comparison.csv                      (all models combined)
+- reports/dm_test_comparison.csv                      (all models vs RW)
+- reports/pairwise_dm_comparison.csv                  (model vs model)
+
+Pairwise tests: for each asset, the squared-error loss differentials of two
+models are compared directly (e.g. Optimized HMM vs Fixed HMM) on the same
+3,503 aligned forecast origins, using the identical HAC/HLN procedure. A
+positive DM statistic means the first-listed model has lower mean squared
+error than the second.
 """
 
 import sys
@@ -54,6 +61,14 @@ EXPERIMENTS = {
 
 ASSETS = ["BTC-USD", "ETH-USD", "LTC-USD"]
 
+# Ordered model pairs for direct head-to-head DM tests. The first model is
+# the "candidate"; a positive DM statistic favours it over the second.
+PAIRWISE = [
+    ("Optimized HMM", "Fixed HMM (baseline)"),
+    ("GMM", "Fixed HMM (baseline)"),
+    ("GMM", "Optimized HMM"),
+]
+
 # HAC lag for the long-run variance estimator: 24 hourly observations
 # (one day), matching the daily volatility-clustering horizon.
 HAC_LAG = 24
@@ -77,38 +92,42 @@ def align_optimized(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def forecast_errors(exp_dir: Path, asset: str, model_name: str) -> np.ndarray:
+    """Return aligned forecast errors e_t = actual - predicted."""
+    fc = load_forecasts(exp_dir, asset)
+    if model_name == "Optimized HMM":
+        fc = align_optimized(fc)
+    predicted = fc["predicted_return"].to_numpy(dtype=float)
+    actual = fc["actual_return"].to_numpy(dtype=float)
+    n = min(len(predicted), len(actual))
+    return actual[:n] - predicted[:n], actual[:n]
+
+
 def main() -> None:
     all_rows = []
+    error_store: dict = {}
+    actual_store: dict = {}
 
     for model_name, exp_dir in EXPERIMENTS.items():
         rows = []
         for asset in ASSETS:
-            fc = load_forecasts(exp_dir, asset)
+            errors, actual = forecast_errors(exp_dir, asset, model_name)
+            error_store[(model_name, asset)] = errors
+            actual_store[(model_name, asset)] = actual
 
-            if model_name == "Optimized HMM":
-                fc = align_optimized(fc)
-
-            predicted = fc["predicted_return"].to_numpy(dtype=float)
-            actual = fc["actual_return"].to_numpy(dtype=float)
-
-            n = min(len(predicted), len(actual))
-            predicted = predicted[:n]
-            actual = actual[:n]
-
-            # Model errors: e_t = actual - predicted
-            model_errors = actual - predicted
+            n = len(errors)
 
             # Random-walk benchmark: rhat = 0  =>  e_t = actual
             rw_errors = actual - 0.0
 
             dm_stat, dm_p, mean_loss_diff = HourlyThesisExperiment.dm_test(
-                model_errors,
+                errors,
                 rw_errors,
                 loss="squared",
                 lag=HAC_LAG,
             )
 
-            rmse = float(np.sqrt(np.mean(model_errors**2)))
+            rmse = float(np.sqrt(np.mean(errors**2)))
             rw_rmse = float(np.sqrt(np.mean(rw_errors**2)))
 
             row = {
@@ -143,7 +162,62 @@ def main() -> None:
     combined_path = REPORTS / "dm_test_comparison.csv"
     combined.to_csv(combined_path, index=False)
     print(f"\nCombined DM results saved to: {combined_path}")
-    print(combined.to_string(index=False))
+
+    # ------------------------------------------------------------------
+    # Pairwise model-vs-model DM tests on identical forecast origins
+    # ------------------------------------------------------------------
+    pairwise_rows = []
+    for candidate, baseline in PAIRWISE:
+        for asset in ASSETS:
+            e_cand = error_store[(candidate, asset)]
+            e_base = error_store[(baseline, asset)]
+            a_cand = actual_store[(candidate, asset)]
+            a_base = actual_store[(baseline, asset)]
+
+            # Forecast-origin integrity: both models must see identical
+            # realised returns on the same origins.
+            if not np.allclose(a_cand, a_base, rtol=0, atol=1e-12):
+                raise ValueError(
+                    f"Actual-return mismatch for {candidate} vs {baseline} "
+                    f"on {asset}: forecast origins are not aligned."
+                )
+
+            dm_stat, dm_p, mean_loss_diff = HourlyThesisExperiment.dm_test(
+                e_cand,
+                e_base,
+                loss="squared",
+                lag=HAC_LAG,
+            )
+
+            rmse_cand = float(np.sqrt(np.mean(e_cand**2)))
+            rmse_base = float(np.sqrt(np.mean(e_base**2)))
+
+            row = {
+                "candidate_model": candidate,
+                "baseline_model": baseline,
+                "asset": asset,
+                "n_forecasts": int(len(e_cand)),
+                "candidate_RMSE": rmse_cand,
+                "baseline_RMSE": rmse_base,
+                "DM_statistic": dm_stat,
+                "DM_p_value": dm_p,
+                "mean_loss_difference_baseline_minus_candidate": mean_loss_diff,
+                "loss": "squared_error",
+                "hac_lag": HAC_LAG,
+                "correction": "Harvey-Leybourne-Newbold",
+            }
+            pairwise_rows.append(row)
+            print(
+                f"{candidate:20s} vs {baseline:22s} {asset:8s} "
+                f"RMSE {rmse_cand:.6f} vs {rmse_base:.6f} "
+                f"DM={dm_stat:+.4f} p={dm_p:.4f}"
+            )
+
+    pairwise = pd.DataFrame(pairwise_rows)
+    pairwise_path = REPORTS / "pairwise_dm_comparison.csv"
+    pairwise.to_csv(pairwise_path, index=False)
+    print(f"\nPairwise DM results saved to: {pairwise_path}")
+    print(pairwise.to_string(index=False))
 
 
 if __name__ == "__main__":

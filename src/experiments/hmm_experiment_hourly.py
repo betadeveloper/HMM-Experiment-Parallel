@@ -2422,15 +2422,15 @@ def generate_bic_heatmap(experiment):
     cov_order = ['full', 'diag', 'tied', 'spherical']
     pivot_df = pivot_df[cov_order]
 
-    # Create heatmap with user-friendly colors (viridis colormap)
-    fig, ax = plt.subplots(figsize=(8, 6))
-    im = ax.imshow(pivot_df.values, cmap='viridis', aspect='auto')
+    # Create heatmap (same style as the GMM BIC heatmap)
+    fig, ax = plt.subplots(figsize=(10, 6))
+    im = ax.imshow(pivot_df.values, cmap='RdYlGn_r', aspect='auto')
 
     # Add text annotations
     for i in range(len(pivot_df)):
         for j in range(len(pivot_df.columns)):
-            text = ax.text(j, i, f"{pivot_df.values[i, j]:.0f}",
-                         ha="center", va="center", color="white", fontsize=9, fontweight='bold')
+            ax.text(j, i, f"{pivot_df.values[i, j]:,.0f}",
+                    ha="center", va="center", color="black", fontsize=8)
 
     ax.set_xticks(np.arange(len(pivot_df.columns)))
     ax.set_yticks(np.arange(len(pivot_df)))

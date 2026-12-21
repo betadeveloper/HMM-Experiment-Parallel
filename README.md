@@ -4,6 +4,8 @@ Master's thesis codebase: **crypto regime detection and return forecasting**
 with Hidden Markov Models and Gaussian Mixture Models on hourly
 BTC-USD / ETH-USD / LTC-USD data (2024-01-01 to 2026-01-01).
 
+Licensed under the [Apache License 2.0](LICENSE).
+
 ## Models compared
 
 | Script | Model | Output directory |

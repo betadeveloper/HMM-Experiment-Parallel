@@ -22,6 +22,8 @@ four z-scored features: log_return, range_pct, vol_change, rolling_vol).
 | `generate_fixed_hmm_visualizations.py` | 5 Fixed HMM thesis figures -> `reports/hmm_experiment_hourly_baseline/thesis_reporting/` |
 | `generate_gmm_visualizations.py` | 8 GMM thesis figures -> `reports/gmm_experiment_hourly/thesis_reporting/` |
 | `record_gmm_degenerate_configs.py` | Records statistics for GMM configs rejected as degenerate -> `reports/gmm_experiment_hourly/results/gmm_degenerate_config_restarts.csv` |
+| `analyze_hmm_regimes.py` | Optimized-HMM regime persistence, posterior confidence, theoretical vs empirical durations, unused-state investigation, Viterbi comparison -> `reports/hmm_experiment_hourly/regime_analysis/` + 2 thesis figures |
+| `generate_comparison_regime_figures.py` | Same timeline + confidence figures for Fixed HMM and GMM on identical timestamps -> per-model `thesis_reporting/` + `reports/regime_model_comparison.csv` |
 
 ## Typical run order
 
@@ -33,6 +35,8 @@ python3 src/experiments/compute_dm_statistics.py            # after experiments
 python3 src/experiments/compute_trading_significance.py
 python3 src/experiments/generate_fixed_hmm_visualizations.py
 python3 src/experiments/generate_gmm_visualizations.py
+python3 src/experiments/analyze_hmm_regimes.py                  # regime analysis + figures
+python3 src/experiments/generate_comparison_regime_figures.py  # fixed/GMM comparison figures
 ```
 
 ## Legacy scripts
@@ -47,4 +51,7 @@ All generated outputs live under `reports/` (gitignored). Key thesis
 artifacts: per-experiment `results/`, `forecasts/`, `trading/`,
 `thesis_reporting/` directories, plus `reports/dm_test_comparison.csv`,
 `reports/trading_significance.csv`, `reports/comprehensive_model_comparison_tables.md`,
-and `reports/model_comparison_hmm_vs_gmm.md`.
+and `reports/model_comparison_hmm_vs_gmm.md`. Per-model regime-analysis
+CSVs live under each experiment's `regime_analysis/` directory; cross-model
+assignment statistics are in `reports/regime_model_comparison.csv` and
+`reports/regime_confidence_comparison.csv`.
